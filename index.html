@@ -504,6 +504,300 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
 .cont-obs-hint{font-size:.72rem;color:var(--muted);margin-top:6px;line-height:1.5}
 .cont-resumo{margin:4px 0 18px;font-size:.78rem;color:#455a64;background:#e8f5e9;border-left:5px solid #2e7d32;border-radius:8px;padding:9px 12px;font-weight:600}
 .cont-obs-view{margin-top:10px;background:#fff8e1;border-left:5px solid #e65100;border-radius:8px;padding:10px 12px;font-size:.82rem;line-height:1.6}
+
+/* ================================================================
+   ✨ REVISÃO VISUAL 2026 — tema moderno + menu lateral
+   ================================================================ */
+:root{
+  --primary:#1e2a78;
+  --primary-light:#3f51b5;
+  --primary-soft:#eef1ff;
+  --accent:#f57c00;
+  --success:#1b8a4b;
+  --danger:#d32f2f;
+  --bg:#f2f4fa;
+  --card:#ffffff;
+  --text:#1c2333;
+  --muted:#6b7488;
+  --border:#e3e7f2;
+  --radius:16px;
+  --shadow:0 2px 6px rgba(20,30,70,.05),0 10px 28px rgba(20,30,70,.07);
+  --shadow-lg:0 18px 50px rgba(20,30,70,.16);
+  --sidebar-w:268px;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',Arial,sans-serif;
+  background:
+    radial-gradient(1100px 520px at 105% -10%,rgba(63,81,181,.10),transparent 60%),
+    radial-gradient(900px 480px at -10% 105%,rgba(245,124,0,.07),transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-size:15.5px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  transition:padding-left .28s cubic-bezier(.4,0,.2,1);
+}
+button,input,select,textarea{font-family:inherit}
+
+/* ===== LOGIN / SETUP ===== */
+#loginScreen{background:radial-gradient(900px 600px at 15% 15%,#2f3f9e 0%,transparent 55%),radial-gradient(800px 500px at 85% 85%,#0f6fc4 0%,transparent 55%),linear-gradient(150deg,#0b1447 0%,#172166 45%,#1e2f8f 100%)}
+.login-box{border-radius:28px;padding:38px 30px 30px;box-shadow:0 28px 80px rgba(3,8,40,.55);border:1px solid rgba(255,255,255,.65)}
+.login-logo-svg{filter:drop-shadow(0 10px 24px rgba(30,42,120,.35))}
+.login-main-title{font-size:1.72rem;letter-spacing:.6px;color:var(--primary)}
+.login-sub{font-size:.95rem;color:var(--muted)}
+.sync-badge{background:#e9f8ef;color:#1b8a4b;border:1px solid #c7ecd5;border-radius:999px;padding:6px 14px;font-weight:700;display:block}
+.login-label{font-size:.78rem;letter-spacing:.7px;color:#5b6478}
+.login-input{border:1.5px solid var(--border);border-radius:14px;background:#f8f9fd;padding:14px 16px;font-size:1rem;transition:border-color .2s,box-shadow .2s,background .2s}
+.login-input:focus{border-color:var(--primary-light);background:#fff;box-shadow:0 0 0 4px rgba(63,81,181,.13)}
+.login-btn{border-radius:14px;padding:15px;letter-spacing:.3px}
+.btn-entrar{background:linear-gradient(135deg,#1e2a78,#4053c9);box-shadow:0 10px 26px rgba(30,42,120,.34)}
+.btn-entrar:hover{box-shadow:0 14px 32px rgba(30,42,120,.42)}
+.recente-btn{border-radius:14px;background:#f7f8fc;border:1px solid var(--border);padding:12px 14px}
+.recente-btn:hover{background:#eef1ff;border-color:#c5cdf5;box-shadow:0 6px 18px rgba(30,42,120,.08)}
+.setup-box{border-radius:24px;box-shadow:var(--shadow-lg)}
+.setup-btn{border-radius:12px;background:linear-gradient(135deg,#1e2a78,#4053c9)}
+
+/* ===== CABEÇALHO ===== */
+.app-header{
+  background:linear-gradient(120deg,#18215f 0%,#26358f 55%,#3346b5 100%);
+  padding:12px 18px;
+  gap:12px;
+  justify-content:flex-start;
+  box-shadow:0 6px 22px rgba(15,24,80,.25);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.header-brand{min-width:0;flex:1}
+.header-title{font-size:1.08rem;font-weight:800;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-sub{font-size:.74rem;opacity:.82;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-right{display:flex;flex-direction:row;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.user-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:6px 12px;border-radius:999px;font-size:.76rem;transition:background .2s}
+.user-chip:hover{background:rgba(255,255,255,.24)}
+.sync-status{border-radius:999px;padding:4px 10px;font-size:.7rem;letter-spacing:.2px}
+.sync-online{background:#dcf7e6;color:#147a3f}
+.sync-offline{background:#fff3d6;color:#a85b00}
+.sync-connecting{background:#e3ecff;color:#2148b8}
+.hamburger-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.12);color:#fff;font-size:1.35rem;cursor:pointer;flex-shrink:0;
+  transition:background .2s,transform .15s;
+}
+.hamburger-btn:hover{background:rgba(255,255,255,.24)}
+.hamburger-btn:active{transform:scale(.94)}
+
+/* ===== MENU LATERAL ===== */
+.nav-tabs.sidebar{
+  position:fixed;top:0;left:0;bottom:0;z-index:1200;
+  width:var(--sidebar-w);max-width:86vw;
+  display:flex;flex-direction:column;align-items:stretch;gap:0;
+  padding:0;background:linear-gradient(180deg,#121a4d 0%,#1b2668 55%,#202d7d 100%);
+  box-shadow:10px 0 40px rgba(8,14,55,.28);
+  transform:translateX(-105%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+body.sidebar-open .nav-tabs.sidebar{transform:translateX(0)}
+.sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.sidebar-logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff8a1f,#f57c00);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;box-shadow:0 6px 16px rgba(245,124,0,.35)}
+.sidebar-brand-title{font-size:.95rem;font-weight:800;color:#fff;letter-spacing:.2px;white-space:nowrap}
+.sidebar-brand-sub{font-size:.68rem;color:rgba(255,255,255,.62);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.sidebar-close{background:rgba(255,255,255,.1);border:none;color:#fff;width:32px;height:32px;border-radius:10px;font-size:.9rem;cursor:pointer;flex-shrink:0}
+.sidebar-close:hover{background:rgba(255,255,255,.2)}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.nav-tabs.sidebar .nav-tab{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:12px;background:transparent;
+  color:rgba(255,255,255,.76);font-size:.88rem;font-weight:600;text-align:left;
+  border:1px solid transparent;transition:background .18s,color .18s,border-color .18s,transform .12s;
+  white-space:nowrap;flex-shrink:0;position:relative;
+}
+.nav-tabs.sidebar .nav-tab:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-tabs.sidebar .nav-tab.active{
+  background:linear-gradient(120deg,rgba(255,255,255,.2),rgba(255,255,255,.1));
+  color:#fff;border-color:rgba(255,255,255,.22);
+  box-shadow:inset 3px 0 0 #ff8a1f,0 6px 16px rgba(0,0,0,.18);
+}
+.nav-tabs.sidebar .nav-tab .tab-badge{position:static;margin-left:auto;width:auto;min-width:20px;height:20px;border-radius:10px;padding:0 6px;font-size:.66rem;background:#ff5252;color:#fff}
+.sidebar-foot{padding:12px 16px;font-size:.66rem;letter-spacing:.4px;text-transform:uppercase;color:rgba(255,255,255,.42);border-top:1px solid rgba(255,255,255,.08)}
+.sidebar-overlay{position:fixed;inset:0;background:rgba(8,12,38,.55);backdrop-filter:blur(2px);z-index:1100;display:none}
+@media(min-width:901px){
+  body.sidebar-open{padding-left:var(--sidebar-w)}
+  .sidebar-overlay{display:none!important}
+}
+@media(max-width:900px){
+  body.sidebar-open{padding-left:0}
+  body.sidebar-open .sidebar-overlay{display:block;animation:fadeIn .2s ease}
+  .nav-tabs.sidebar{width:282px;max-width:84vw;border-radius:0 20px 20px 0}
+}
+@media(max-width:640px){
+  .app-header{padding:10px 12px;gap:8px;flex-wrap:wrap}
+  .header-title{font-size:.95rem}
+  .header-right{width:100%;justify-content:flex-start;margin-left:0}
+  .user-chip{font-size:.7rem;padding:5px 10px}
+  .sync-status{font-size:.64rem;padding:4px 8px}
+}
+
+/* ===== PÁGINAS E CARDS ===== */
+.page{padding:18px 16px 34px;max-width:980px}
+.card{border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid rgba(227,231,242,.9);margin-bottom:16px}
+.card-header{
+  background:linear-gradient(120deg,#1e2a78,#3b4ec2);
+  padding:13px 16px;font-size:.86rem;letter-spacing:.35px;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.cat-title{
+  margin:12px 14px 8px;padding:8px 12px;
+  background:var(--primary-soft);border:none;border-left:4px solid var(--primary);
+  border-radius:10px;color:var(--primary);font-size:.74rem;letter-spacing:.9px;
+}
+.info-banner,.warn-banner{border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(20,30,70,.04);line-height:1.65}
+.info-banner{background:linear-gradient(135deg,#eefaf2,#f7fdf9);border-left:4px solid #2e9e5b;border:1px solid #d6f0df}
+.warn-banner{background:linear-gradient(135deg,#fff7ec,#fffaf3);border-left:4px solid #f57c00;border:1px solid #ffe3bf}
+.form-row{padding:16px;gap:14px}
+.form-group label{font-size:.72rem;letter-spacing:.65px;color:#667089;font-weight:700}
+.form-group input,.form-group select,.form-group textarea{
+  padding:11px 13px;border:1.5px solid var(--border);border-radius:11px;
+  background:#fbfcff;color:var(--text);font-size:.94rem;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.form-group textarea{resize:vertical;min-height:52px;line-height:1.45}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  outline:none;border-color:var(--primary-light);background:#fff;box-shadow:0 0 0 4px rgba(63,81,181,.12);
+}
+.form-group input[readonly]{background:#f3f5fb;color:#7a839a}
+.btn{border-radius:11px;padding:11px 18px;font-size:.84rem;letter-spacing:.35px;font-weight:700;transition:transform .12s,box-shadow .2s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,#1e2a78,#3d50c5);box-shadow:0 6px 16px rgba(30,42,120,.24)}
+.btn-primary:hover{background:linear-gradient(135deg,#263491,#4a5dd4)}
+.btn-success{background:linear-gradient(135deg,#167a42,#27a35c);box-shadow:0 6px 16px rgba(27,138,75,.22)}
+.btn-success:hover{background:linear-gradient(135deg,#1a8a4b,#2fb568)}
+.btn-accent{background:linear-gradient(135deg,#e56a00,#ff8f1f);box-shadow:0 6px 16px rgba(245,124,0,.24)}
+.btn-warning{background:linear-gradient(135deg,#d97706,#f59e0b)}
+.btn-danger{background:linear-gradient(135deg,#c62828,#e53935);box-shadow:0 6px 16px rgba(211,47,47,.2)}
+.btn-secondary{background:linear-gradient(135deg,#5b667c,#78849c)}
+.btn-enviar{border-radius:15px;padding:17px 20px;font-size:1.02rem;letter-spacing:.5px;background:linear-gradient(135deg,#e65100,#ff8a1f);box-shadow:0 10px 26px rgba(245,124,0,.36)}
+.btn-enviar:hover{box-shadow:0 14px 32px rgba(245,124,0,.44)}
+.action-bar{padding:14px 16px;gap:9px;align-items:center}
+.summary-count{padding:11px 16px;background:#fafbff;color:#59617a;font-size:.8rem}
+
+/* ===== LISTAS DE ITENS ===== */
+.item-row,.contagem-item,.estoque-item,.atend-item{padding:11px 14px;gap:10px;border-bottom:1px solid #eef0f7;transition:background .15s}
+.item-row:hover,.contagem-item:hover,.estoque-item:hover{background:#f8f9ff}
+.item-cod{
+  min-width:48px;padding:4px 7px;border-radius:7px;font-size:.72rem;font-weight:800;
+  background:#eef1ff;color:var(--primary);border:1px solid #dde2fb;letter-spacing:.2px;
+}
+.item-name{font-size:.92rem;font-weight:550;color:#232b3d}
+.qty-btn{width:34px;height:34px;border-radius:11px;font-size:1.05rem;transition:transform .1s,filter .15s}
+.qty-btn.minus{background:#ffecec;color:#d32f2f}
+.qty-btn.plus{background:#e7f8ee;color:#1b8a4b}
+.qty-btn:hover{filter:brightness(.96)}
+.qty-val-input{width:56px;padding:7px 4px;border:1.5px solid var(--border);border-radius:10px;background:#fff;font-size:.9rem}
+.qty-val-input:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(63,81,181,.12)}
+.qty-val-input.active{background:#eef1ff;border-color:#b9c2f2;color:var(--primary)}
+.cont-qty,.cont-qty-ml,.cont-qty-est{border-radius:10px;border-width:1.5px;padding:8px;font-size:.84rem}
+.cont-qty-ml{background:#fff9f2;border-color:#ffb066}
+.cont-qty-est{background:#f3f6ff;border-color:#8ea2ea}
+
+/* ===== REQUISIÇÕES / RASTREAMENTO ===== */
+.req-card,.func-sent-card{border-radius:16px;border:1px solid var(--border);border-left:4px solid var(--primary);box-shadow:var(--shadow);margin-bottom:14px}
+.req-card-header,.sent-hdr{padding:13px 15px}
+.req-card-title{font-size:.98rem;font-weight:800;color:#1b2440}
+.req-card-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+.req-card-badge{border-radius:999px;padding:4px 11px;font-size:.7rem}
+.badge-pendente{background:#fff1df;color:#b45309}
+.badge-atendido{background:#e4f7ec;color:#147a3f}
+.badge-parcial{background:#fff6d8;color:#a16207}
+.req-card-body{border-top:1px solid #eef0f7}
+.req-actions{padding:12px 14px;background:#fafbff;gap:8px;border-top:1px solid #eef0f7}
+.tick-btn{border-radius:999px;border-width:1.5px;padding:7px 13px;font-size:.8rem}
+.track-bar{background:#f7f8fe;border-top:1px solid #eef0f7;padding:12px 12px 8px}
+.track-dot{width:28px;height:28px;box-shadow:0 2px 6px rgba(20,30,70,.08)}
+.track-label{font-size:.55rem;letter-spacing:.35px}
+.track-dot.done{background:#1b8a4b;border-color:#1b8a4b}
+.track-connector.done{background:#1b8a4b}
+.req-progress-wrap{background:#f7f8fe;padding:12px 14px 2px}
+.req-progress-bar{height:8px;background:#e5e9f5}
+.items-prog-row{background:#f7f8fe}
+.func-sent-card.s-aguardando_retirada{animation:pulse-card 2s ease-in-out infinite}
+.filter-bar{padding:12px 14px;gap:8px}
+.filter-chip{border-radius:999px;border:1.5px solid var(--border);padding:7px 14px;font-size:.76rem;font-weight:700;color:#5f6880;background:#fff}
+.filter-chip:hover{border-color:#c5cdf5;background:#f7f8ff}
+.filter-chip.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(30,42,120,.22)}
+.search-box{padding:12px 14px;background:#fff}
+.search-input{border:1.5px solid var(--border);border-radius:999px;padding:10px 15px;background:#fbfcff}
+.search-input:focus{border-color:var(--primary-light);box-shadow:0 0 0 4px rgba(63,81,181,.1)}
+.my-reqs-badge{background:#eef1ff;color:var(--primary);border:1px solid #dde2fb;border-radius:999px;padding:6px 12px;font-weight:700}
+
+/* ===== MODAIS / TOAST / NOTIFICAÇÕES ===== */
+.modal{border-radius:20px;box-shadow:var(--shadow-lg);max-height:92vh}
+.modal-header{background:linear-gradient(120deg,#1e2a78,#3b4ec2);padding:16px 18px;border-radius:20px 20px 0 0}
+.modal-body{padding:18px}
+.toast{border-radius:14px;padding:13px 20px;font-size:.88rem;box-shadow:0 14px 36px rgba(0,0,0,.24);font-weight:600}
+.notif-box{border-radius:20px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.notif-btn{border-radius:12px;padding:13px;background:linear-gradient(135deg,#1e2a78,#3b4ec2)}
+.notif-overlay{padding:16px}
+
+/* ===== SIDEBAR THEME OVERRIDES (setores) ===== */
+body.tem-setor .app-header{background:linear-gradient(120deg,var(--setor-cor,#1e2a78),var(--setor-cor2,#3b4ec2))!important}
+body.tem-setor .nav-tabs.sidebar{background:linear-gradient(180deg,var(--setor-cor,#121a4d),var(--setor-cor2,#202d7d))!important}
+body.tem-setor .nav-tabs.sidebar .nav-tab.active{box-shadow:inset 3px 0 0 #fff,0 6px 16px rgba(0,0,0,.18)}
+body.tem-setor .card-header{background:linear-gradient(120deg,var(--setor-cor,#1e2a78),var(--setor-cor2,#3b4ec2))!important}
+body.tem-setor .btn-primary{background:linear-gradient(135deg,var(--setor-cor,#1e2a78),var(--setor-cor2,#3b4ec2))!important}
+body.tem-setor .cat-title{color:var(--setor-cor,#1e2a78)!important;border-left-color:var(--setor-cor,#1e2a78)!important;background:var(--setor-bg,#eef1ff)!important}
+body.tem-setor .item-cod{color:var(--setor-cor,#1e2a78)!important;background:var(--setor-bg,#eef1ff)!important;border-color:rgba(0,0,0,.06)!important}
+
+/* ===== OBSERVAÇÃO / SOLICITAÇÃO ===== */
+.sol-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.2px;
+  vertical-align:middle;white-space:nowrap;
+}
+.sol-tag.urgente{background:#ffe5e5;color:#b71c1c;border:1px solid #ffb3b3;animation:pulse-pill 1.4s infinite}
+.sol-tag.sugestao{background:#fff4d6;color:#8a5a00;border:1px solid #ffd98a}
+.sol-box{
+  margin:10px 14px 4px;padding:11px 13px;border-radius:12px;font-size:.83rem;line-height:1.5;
+}
+.sol-box.urgente{background:#fff1f1;border:1px solid #ffc9c9;border-left:4px solid #d32f2f;color:#7f1d1d}
+.sol-box.sugestao{background:#fff9e8;border:1px solid #ffe3a3;border-left:4px solid #f59e0b;color:#6b4a00}
+.sol-box .sol-title{font-weight:800;font-size:.78rem;margin-bottom:3px;letter-spacing:.2px}
+.sol-box .sol-text{white-space:pre-wrap;word-break:break-word}
+.req-card.is-urgente{border-left-color:#d32f2f!important;box-shadow:0 4px 18px rgba(211,47,47,.16)}
+.req-card.is-sugestao{border-left-color:#f59e0b!important}
+.func-sent-card.is-urgente{border-left-color:#d32f2f!important}
+.func-sent-card.is-sugestao{border-left-color:#f59e0b!important}
+.nc-card.urgente-obs{border-left-color:#d32f2f;background:#fff1f1}
+
+/* ===== RESPONSIVIDADE FINA ===== */
+@media(max-width:520px){
+  .page{padding:12px 10px 30px}
+  .card{border-radius:14px}
+  .card-header{padding:12px 13px;font-size:.8rem;border-radius:14px 14px 0 0}
+  .form-row{padding:13px;gap:11px}
+  .item-row{padding:10px 11px;gap:8px;flex-wrap:wrap}
+  .item-cod{min-width:42px;font-size:.68rem}
+  .item-name{font-size:.86rem;min-width:120px}
+  .qty-ctrl{margin-left:auto}
+  .qty-btn{width:32px;height:32px}
+  .qty-val-input{width:50px}
+  .contagem-item{flex-wrap:wrap}
+  .contagem-dual{margin-left:auto}
+  .cont-qty,.cont-qty-ml,.cont-qty-est{width:66px}
+  .action-bar{padding:12px}
+  .action-bar .btn{flex:1 1 calc(50% - 6px);justify-content:center}
+  .req-card-header,.sent-hdr{padding:12px}
+  .track-step{min-width:58px}
+  .track-label{max-width:56px}
+  .login-box{padding:30px 20px 24px;border-radius:22px}
+  .header-title{font-size:.88rem}
+}
+@media print{
+  .no-print,.sidebar,.sidebar-overlay,.app-header{display:none!important}
+  body{padding-left:0!important;background:#fff!important}
+  .page{max-width:none;padding:0}
+}
+
 </style>
 </head>
 <body>
@@ -602,7 +896,8 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
 
 <!-- ===== CABEÇALHO ===== -->
 <div class="app-header no-print" id="appHeader" style="display:none">
-  <div>
+  <button class="hamburger-btn no-print" id="sidebarToggle" onclick="toggleSidebar()" aria-label="Abrir menu" title="Abrir menu">☰</button>
+  <div class="header-brand">
     <div class="header-title">📋 REQUISIÇÃO ELTON</div>
     <div class="header-sub" id="headerSub">Sistema de Requisição</div>
   </div>
@@ -623,8 +918,13 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
   </div>
 </div>
 
-<!-- ===== ABAS (Master) ===== -->
-<div class="nav-tabs no-print" id="navTabsMaster" style="display:none">
+<!-- ===== MENU LATERAL (Master) ===== -->
+<div class="nav-tabs sidebar no-print" id="navTabsMaster" style="display:none">
+  <div class="sidebar-head">
+    <div class="sidebar-brand"><span class="sidebar-logo">📋</span><div><div class="sidebar-brand-title">Requisição Elton</div><div class="sidebar-brand-sub">Painel Master</div></div></div>
+    <button class="sidebar-close" onclick="closeSidebar()" aria-label="Fechar menu">✕</button>
+  </div>
+  <div class="sidebar-nav">
   <button class="nav-tab active" onclick="showPage('master-req')" id="tab-master-req">📋 Requisições <span class="tab-badge" id="badge-req" style="display:none">0</span></button>
   <button class="nav-tab" id="tab-master-produtos" onclick="showPage('master-produtos')">📦 Produtos</button>
   <button class="nav-tab" onclick="showPage('master-contagem')" id="tab-master-contagem">📊 Contagem</button>
@@ -633,16 +933,26 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
   <button class="nav-tab" onclick="showPage('master-relatorios')" id="tab-master-relatorios">📊 Relatórios</button>
   <button class="nav-tab" onclick="showPage('recebimento')" id="tab-recebimento">📥 Recebimento</button>
   <button class="nav-tab" onclick="showPage('master-config')" id="tab-master-config">⚙️ Config</button>
+  </div>
+  <div class="sidebar-foot">Sincronização em tempo real</div>
 </div>
 
-<!-- ===== ABAS (Funcionário) ===== -->
-<div class="nav-tabs no-print" id="navTabsFuncionario" style="display:none">
+<!-- ===== MENU LATERAL (Funcionário) ===== -->
+<div class="nav-tabs sidebar no-print" id="navTabsFuncionario" style="display:none">
+  <div class="sidebar-head">
+    <div class="sidebar-brand"><span class="sidebar-logo">📋</span><div><div class="sidebar-brand-title">Requisição Elton</div><div class="sidebar-brand-sub" id="sidebarSetorLabel">Meu setor</div></div></div>
+    <button class="sidebar-close" onclick="closeSidebar()" aria-label="Fechar menu">✕</button>
+  </div>
+  <div class="sidebar-nav">
   <button class="nav-tab active" onclick="showPage('func-req')" id="tab-func-req">📝 Requisição</button>
   <button class="nav-tab" onclick="showPage('func-status')" id="tab-func-status">📬 Rastrear <span class="tab-badge" id="badge-func-status" style="display:none">!</span></button>
   <button class="nav-tab" onclick="showPage('recebimento')" id="tab-recebimento-func">📥 Recebimento</button>
   <button class="nav-tab" onclick="showPage('func-contagem')" id="tab-func-contagem">📊 Contagem</button>
   <button class="nav-tab" onclick="showPage('func-devolucao')" id="tab-func-devolucao" style="display:none">↩️ Devolução Estoque</button>
+  </div>
+  <div class="sidebar-foot">Sincronização em tempo real</div>
 </div>
+<div class="sidebar-overlay no-print" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
 <!-- ============================================================ -->
 <!-- ===== PÁGINAS MASTER ===== -->
@@ -1083,6 +1393,23 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
       </div>
     </div>
   </div>
+  <div class="card no-print" id="fSolicitacaoCard">
+    <div class="card-header">📝 OBSERVAÇÃO / SOLICITAÇÃO</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo da solicitação</label>
+        <select id="fTipoSolicitacao" onchange="saveFuncHeader()">
+          <option value="normal">Normal — requisição padrão</option>
+          <option value="urgente">🚨 Urgente — acabou/acabando no setor</option>
+          <option value="sugestao">💡 Sugestão de produto</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observação</label>
+        <textarea id="fObsSolicitacao" rows="2" maxlength="300" placeholder="Ex: Refeitório sugere carne de panela e mandioca / Cozinha precisa urgente de tomate para pomodoro" oninput="saveFuncHeader()"></textarea>
+      </div>
+    </div>
+  </div>
   <div id="fReqItemsArea">
     <div class="empty"><div class="icon">👆</div><p>Selecione o setor acima para ver os itens</p></div>
   </div>
@@ -1397,7 +1724,7 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
 // ================================================================
 // DADOS DE PRODUTOS
 // ================================================================
-const DATA = {"REFEITORIO":[{"categoria":"MERCEARIA","itens":[{"cod":"M14","nome":"ARROZ BRANCO"},{"cod":"M14","nome":"AÇAFRÃO"},{"cod":"M24","nome":"CAFÉ"},{"cod":"M27","nome":"CALDO DE GALINHA"},{"cod":"M26","nome":"CALDO DE CARNE"},{"cod":"PR","nome":"CARNE REFEITÓRIO"},{"cod":"M36","nome":"COLORAU"},{"cod":"M70","nome":"EXTRATO DE TOMATE"},{"cod":"M43","nome":"FARINHA MANDIOCA BRANCA 1KG"},{"cod":"M46","nome":"FEIJÃO CARIOCA"},{"cod":"M47","nome":"FEIJÃO PRETO"},{"cod":"M64","nome":"MACARRÃO"},{"cod":"M76","nome":"ÓLEO DE SOJA"},{"cod":"M100","nome":"OVO"},{"cod":"M86","nome":"SAL REFINADO 1KG"},{"cod":"M96","nome":"VINAGRE DE ÁLCOOL 750ML"}]},{"categoria":"FLV/SALADA","itens":[{"cod":"H2","nome":"ABÓBORA"},{"cod":"H3","nome":"ABOBRINHA ITALIANA"},{"cod":"H7","nome":"ALFACE CRESPA"},{"cod":"H15","nome":"BATATA"},{"cod":"H29","nome":"CENOURA"},{"cod":"H54","nome":"PEPINO"},{"cod":"H63","nome":"REPOLHO"},{"cod":"H73","nome":"TOMATE SALADA"}]},{"categoria":"TEMPERO","itens":[{"cod":"H11","nome":"ALHO DESCASCADO"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H31","nome":"COENTRO"},{"cod":"H58","nome":"PIMENTA DE CHEIRO"},{"cod":"H67","nome":"SALSA"},{"cod":"H61","nome":"PIMENTÃO"},{"cod":"M80","nome":"PIMENTA DO REINO"},{"cod":"M77","nome":"ORÉGANO"}]},{"categoria":"DESCARTÁVEIS","itens":[{"cod":"E2","nome":"COPO"},{"cod":"E7","nome":"MARMITEX"}]},{"categoria":"LATICÍNIO","itens":[{"cod":"M61","nome":"LEITE"},{"cod":"LA3","nome":"CREME DE LEITE"}]}],"MASSARIA":[{"categoria":"MERCEARIA","itens":[{"cod":"M88","nome":"SALSA TARTUFADA"},{"cod":"M40","nome":"FARINHA DE ARROZ"},{"cod":"M41","nome":"FARINHA DE TRIGO 25KG"},{"cod":"M61","nome":"LEITE INTEGRAL"},{"cod":"H49","nome":"MANJERICÃO"},{"cod":"M65","nome":"MEL"},{"cod":"M101","nome":"OVOS CAIPIRA"},{"cod":"E12","nome":"PAPEL MANTEIGA"},{"cod":"M103","nome":"SÊMOLA RIMACINATA"},{"cod":"M94","nome":"TINTA DE LULA"},{"cod":"B77","nome":"VINHO TINTO"}]},{"categoria":"LATICÍNIOS/FRIOS","itens":[{"cod":"LA14","nome":"QUEIJO BRIE"},{"cod":"LA10","nome":"QUEIJO MUSSARELA BÚFALA"},{"cod":"LA21","nome":"QUEIJO PARMESÃO"},{"cod":"PP01","nome":"RECHEIO VITELO"},{"cod":"LA3","nome":"CREME DE LEITE"}]},{"categoria":"LIMPEZA/EMBALAGEM","itens":[{"cod":"L2","nome":"ÁLCOOL"},{"cod":"L1","nome":"ÁGUA SANITÁRIA"},{"cod":"L12","nome":"BUCHA"},{"cod":"L36","nome":"PANO"},{"cod":"E6","nome":"PAPEL FILME 38x60"},{"cod":"L26","nome":"PAPEL TOALHA"},{"cod":"E21","nome":"ROLO ETIQUETA"},{"cod":"L17","nome":"LUVA NITRÍLICA M"},{"cod":"E14","nome":"SACO PICOTE 20x30"}]},{"categoria":"FLV/HORTIFRUTI","itens":[{"cod":"H12","nome":"ALHO PORRO"},{"cod":"H15","nome":"BATATA ASTERIX"},{"cod":"H18","nome":"BATATA ROXA"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H29","nome":"CENOURA"},{"cod":"H32","nome":"ESPINAFRE"},{"cod":"H44","nome":"MAÇÃ"},{"cod":"H66","nome":"SALSÃO"}]}],"LIMPEZA":[{"categoria":"PRODUTOS DE LIMPEZA","itens":[{"cod":"L1","nome":"ÁGUA SANITÁRIA"},{"cod":"L2","nome":"ÁLCOOL"},{"cod":"L3","nome":"DESINFETANTE"},{"cod":"L4","nome":"DETERGENTE"},{"cod":"L5","nome":"SABÃO LÍQUIDO CLIENTE (AZUL)"},{"cod":"L6","nome":"SABÃO LÍQUIDO FUNCIONÁRIO (AMARELO)"},{"cod":"L7","nome":"ODORIZADOR REFIL"},{"cod":"L8","nome":"ODORIZADOR 400ML"},{"cod":"L9","nome":"MULT USO"},{"cod":"L10","nome":"PAPEL TOALHA CLIENTE"},{"cod":"L11","nome":"PAPEL TOALHA FUNCIONÁRIO"},{"cod":"L12","nome":"PAPEL HIGIÊNICO FUNCIONÁRIO"},{"cod":"L13","nome":"PAPEL HIGIÊNICO CLIENTE"},{"cod":"L14","nome":"PROTETOR DE VASO"},{"cod":"L15","nome":"PANO DE CHÃO"},{"cod":"L16","nome":"FIO DENTAL"},{"cod":"L17","nome":"SACO LIXO 200L"},{"cod":"L18","nome":"SACO DE LIXO 60L"},{"cod":"L19","nome":"FIBRAÇO"},{"cod":"L20","nome":"BUCHA"},{"cod":"L21","nome":"BALINHA"},{"cod":"L22","nome":"LUVA LIMPEZA"},{"cod":"L23","nome":"LUVA NITRÍLICA"}]}],"CONFEITARIA":[{"categoria":"MERCEARIA/CONFEITARIA","itens":[{"cod":"M1","nome":"AÇÚCAR CRISTAL"},{"cod":"M2","nome":"AÇÚCAR DEMERARA"},{"cod":"M3","nome":"AÇÚCAR REFINADO"},{"cod":"M4","nome":"AÇÚCAR DE CONFEITEIRO"},{"cod":"M5","nome":"AMIDO DE MILHO"},{"cod":"M6","nome":"BICARBONATO"},{"cod":"M7","nome":"CACAU EM PÓ"},{"cod":"M19","nome":"CHOCOLATE AO LEITE"},{"cod":"M20","nome":"CHOCOLATE BRANCO"},{"cod":"M21","nome":"CHOCOLATE MEIO AMARGO"},{"cod":"M22","nome":"COCO RALADO"},{"cod":"M25","nome":"CREME DE LEITE CAIXINHA"},{"cod":"M35","nome":"FARINHA DE TRIGO"},{"cod":"M37","nome":"FERMENTO BIOLÓGICO"},{"cod":"M38","nome":"FERMENTO QUÍMICO"},{"cod":"M39","nome":"GELATINA SEM SABOR"},{"cod":"M44","nome":"GELÉIA"},{"cod":"M45","nome":"GLUCOSE"},{"cod":"M54","nome":"MANTEIGA SEM SAL"},{"cod":"M55","nome":"MANTEIGA COM SAL"},{"cod":"M59","nome":"MEL"},{"cod":"M62","nome":"LEITE CONDENSADO"},{"cod":"M63","nome":"LEITE EM PÓ"},{"cod":"M67","nome":"NUTELLA"},{"cod":"M79","nome":"PECTINA"}]},{"categoria":"LATICÍNIOS","itens":[{"cod":"LA1","nome":"BURRATA"},{"cod":"LA2","nome":"CREAM CHEESE"},{"cod":"LA3","nome":"CREME DE LEITE FRESCO"},{"cod":"LA4","nome":"CREME DE LEITE FRESCO QUATÁ"},{"cod":"LA5","nome":"IOGURTE"},{"cod":"LA6","nome":"GEMA DE OVO RESFRIADA"},{"cod":"LA7","nome":"MANTEIGA COMUM"},{"cod":"LA19","nome":"QUEIJO MASCARPONE"},{"cod":"LA24","nome":"QUEIJO RICOTA"},{"cod":"LA25","nome":"REQUEIJÃO"}]}],"BAR":[{"categoria":"BITTER","itens":[{"cod":"B0","nome":"ANGOSTURA BITTER"},{"cod":"B1","nome":"ANGOSTURA LARANJA"},{"cod":"B2","nome":"APEROL"},{"cod":"B3","nome":"CAMPARI"},{"cod":"B4","nome":"MARTINI BIANCO"},{"cod":"B5","nome":"MARTINI EXTRA DRY"},{"cod":"B6","nome":"VERMOUTH ROSSO DI TORINO"}]},{"categoria":"GIN","itens":[{"cod":"B7","nome":"GIN BEEFEATER"},{"cod":"B8","nome":"GIN GORDONS"},{"cod":"B9","nome":"GIN TANQUERAY"}]},{"categoria":"TEQUILA","itens":[{"cod":"B24","nome":"TEQUILA DON JULIO BLANCO"},{"cod":"B25","nome":"TEQUILA JOSE CUERVO PRATA"},{"cod":"B26","nome":"TEQUILA JOSE CUERVO OURO"}]},{"categoria":"RUM","itens":[{"cod":"B18","nome":"Bacardi Carta BRANCA"},{"cod":"B018","nome":"Bacardi Carta OURO"},{"cod":"B021","nome":"BOTRAN 5"},{"cod":"B22","nome":"BOTRAN 8"}]},{"categoria":"LICOR","itens":[{"cod":"--","nome":"CREME DE CASSIS STOCK"},{"cod":"B11","nome":"LICOR 43"},{"cod":"B12","nome":"LICOR BAILEYS"},{"cod":"B13","nome":"LICOR CONTREAU"},{"cod":"B14","nome":"LICOR CURACAU FINE"},{"cod":"B15","nome":"LICOR DE CAFÉ"},{"cod":"B16","nome":"LIMOCELLO"},{"cod":"B17","nome":"TOSO GRAPPA NERO MORRA"}]},{"categoria":"XAROPES E SUCOS","itens":[{"cod":"B28","nome":"XAROPE MONIN GRENADINE"},{"cod":"B29","nome":"XAROPE MONIN MAÇA VERDE"},{"cod":"B30","nome":"XAROPE MONIN TORANJA"},{"cod":"S1","nome":"XAROPE MONNIN CRANBERRY"},{"cod":"M91","nome":"SUCO DE TOMATE"},{"cod":"SB1","nome":"SUCO DE CRANBERRY"}]},{"categoria":"CACHAÇA","itens":[{"cod":"B27","nome":"VALE VERDE"},{"cod":"B19","nome":"CACHACA ESPIRITO DE MINAS"},{"cod":"B20","nome":"VELHO BARREIRO"}]},{"categoria":"VODKA","itens":[{"cod":"B31","nome":"ABSOLUT"},{"cod":"B32","nome":"BELVEDERE"},{"cod":"B33","nome":"GREY GOOSE"},{"cod":"B34","nome":"VODKA SMIRNOFF"}]},{"categoria":"WHISKY","itens":[{"cod":"B35","nome":"GLENLIVET 15"},{"cod":"B36","nome":"THE GLENLIVET FOUNDER'S RESERVE"},{"cod":"B37","nome":"GOLD LABEL"},{"cod":"B38","nome":"MACALLAN 12"},{"cod":"B39","nome":"BULLEIT Bourbon"},{"cod":"B40","nome":"BLACK LABEL"},{"cod":"B41","nome":"BUCHANANS 12"},{"cod":"B42","nome":"CHIVAS REGAL"},{"cod":"B43","nome":"JACK DANIELS"},{"cod":"B44","nome":"OLD PARR"},{"cod":"B45","nome":"RED LABEL"},{"cod":"B46","nome":"ROYAL SALUTE"}]},{"categoria":"OUTRAS","itens":[{"cod":"B21","nome":"PISCO CAPEL"},{"cod":"B23","nome":"REMY MARTIN VSOP"}]},{"categoria":"CERVEJAS","itens":[{"cod":"B53","nome":"HEYNEKEN LONG NECK"},{"cod":"B53","nome":"HEYNEKEN 0% LONG NECK"},{"cod":"B49","nome":"CORONA 0% LONG NECK"},{"cod":"B50","nome":"STELLA LONG NECK"},{"cod":"B51","nome":"STELLA PURO GOLD LONG NECK"},{"cod":"B52","nome":"CERVEJA COZINHA SKOL LT"}]},{"categoria":"ÁGUAS","itens":[{"cod":"B70","nome":"ÁGUA PANNA"},{"cod":"B71","nome":"ÁGUA SANPELEGRINO"},{"cod":"B72","nome":"ÁGUA INGÁ COM GÁS"},{"cod":"B73","nome":"ÁGUA INGÁ SEM GÁS"},{"cod":"B74","nome":"ÁGUA DE COCO DUCOCO"}]},{"categoria":"REFRIGERANTE/ENERGÉTICOS","itens":[{"cod":"B59","nome":"COCA COLA"},{"cod":"B60","nome":"COCA COLA ZERO"},{"cod":"B61","nome":"GUARANÁ"},{"cod":"B62","nome":"GUARANÁ ZERO"},{"cod":"B63","nome":"TÔNICA"},{"cod":"B64","nome":"TÔNICA ZERO"},{"cod":"B65","nome":"SODA"},{"cod":"B66","nome":"SODA ZERO"},{"cod":"B67","nome":"SCHEPPES CITRUS"},{"cod":"B68","nome":"RED BULL TRADICIONAL 250 ML"},{"cod":"B69","nome":"RED BULL TROPICAL 250 ML"}]},{"categoria":"CAFÉ CAPSULAS 3 CORAÇÕES","itens":[{"cod":"D3","nome":"FORZA"},{"cod":"D2","nome":"DIAMOND"},{"cod":"D11","nome":"DECAF"},{"cod":"D12","nome":"CAPPUCCINO"},{"cod":"D4","nome":"CHÁ HORTELÃ"}]},{"categoria":"OUTROS","itens":[{"cod":"D1","nome":"PALITO DECORATIVO"},{"cod":"M38","nome":"EMULSIFICANTE 200 GRAMAS"},{"cod":"D16","nome":"CAFÉ FRÃOS P/ DECORAR"}]},{"categoria":"EMBALAGEM / LIMPEZA","itens":[{"cod":"L1","nome":"ALCOOL"},{"cod":"--","nome":"ALCOOL EM GEL"},{"cod":"--","nome":"PAPEL TOALHA"},{"cod":"D11","nome":"EMBALAGEM 500ML"},{"cod":"D12","nome":"EMBALAGEM 750 ML"},{"cod":"D13","nome":"CARD LINE P"},{"cod":"D13","nome":"CARD LINEG"},{"cod":"D15","nome":"SACOLA KRAFT"},{"cod":"D5","nome":"BOBINA TERMICA"},{"cod":"LA17","nome":"QUEIJO GRANNA"},{"cod":"D6","nome":"VELA AZUL"},{"cod":"D8","nome":"VELA ROSA"},{"cod":"D9","nome":"VELA BRANCA"},{"cod":"D10","nome":"VELA AMARELA"},{"cod":"--","nome":"COPO DESCARTAVEIS"}]},{"categoria":"HORTIFRUTI","itens":[{"cod":"H5","nome":"ALECRIM"},{"cod":"H22","nome":"CAJU"},{"cod":"H23","nome":"CAPIM SANTO"},{"cod":"H35","nome":"GENGIBRE"},{"cod":"H36","nome":"HORTELÃ"},{"cod":"H37","nome":"KIWI"},{"cod":"H38","nome":"LARANJA"},{"cod":"H39","nome":"LARANJA BAHIA"},{"cod":"H41","nome":"LIMA DA PERCIA"},{"cod":"H43","nome":"LIMAO"},{"cod":"H42","nome":"LIMAO SICILIANO"},{"cod":"H45","nome":"MACÃ VERDE"},{"cod":"H50","nome":"MARACUJA"},{"cod":"H52","nome":"MORANGO"},{"cod":"H71","nome":"TANGERINA"},{"cod":"H76","nome":"TORANJA"},{"cod":"H78","nome":"MOLHO INGLES"}]}],"COZINHA":[{"categoria":"MERCEARIA","itens":[{"cod":"M1","nome":"AÇAFRÃO"},{"cod":"M2","nome":"AÇAFRÃO ZAF"},{"cod":"M3","nome":"ACETO BALSAMICO"},{"cod":"M5","nome":"AÇUCAR CRISTAL"},{"cod":"M6","nome":"ACÇUCAR REF"},{"cod":"M9","nome":"ALCAPARAS"},{"cod":"M10","nome":"AMÉNDOAS LAM"},{"cod":"M11","nome":"AMIDO DE MILHO"},{"cod":"M12","nome":"CORANTE AMARELO"},{"cod":"1","nome":"ARROZ NEGRO"},{"cod":"M13","nome":"ARROZ ARBORIO"},{"cod":"M15","nome":"AZEITE 5L"},{"cod":"M16","nome":"AZEITE TRUFADO"},{"cod":"M17","nome":"AZEITONAS FATEADA PRETA"},{"cod":"M18","nome":"AZEITONAS VERDE S/C"},{"cod":"M20","nome":"BICARBONATO DE SODIO"},{"cod":"M101","nome":"CASTANHA DO PARA"},{"cod":"M28","nome":"CEREJA COM TALO"},{"cod":"M4","nome":"CREME BALSAMICO"},{"cod":"M41","nome":"FARINHA DE TRIGO"},{"cod":"M44","nome":"FARINHA PANKO"},{"cod":"M49","nome":"FERMENTO QUIMICO"},{"cod":"M50","nome":"FLOR DE SAL"},{"cod":"M51","nome":"FUMAÇA LIQ"},{"cod":"M52","nome":"FUNGHI SECO"},{"cod":"M54","nome":"GAS SIFÃO CAPSULA"},{"cod":"M53","nome":"GÁS PARA MAÇARICO MAP"},{"cod":"M57","nome":"GLAÇUCAR"},{"cod":"M59","nome":"KETCHUP HEINZ"},{"cod":"M62","nome":"MACARRAO LINGUINI 14"},{"cod":"M89","nome":"MACARRAO SPAGHETI 8"},{"cod":"M65","nome":"MEL"},{"cod":"M68","nome":"MOLHO INGLES"},{"cod":"M69","nome":"MOLHO SHOYO"},{"cod":"M70","nome":"MOLHO DE TOMATE"},{"cod":"M71","nome":"MOSTARDA"},{"cod":"M72","nome":"MOSTARDA EM GR ALCINE"},{"cod":"M73","nome":"MOSTARDA DIJON"},{"cod":"M74","nome":"NOZ MOSCADA (BOLINHA)"},{"cod":"M76","nome":"ÒLEO DE SOJA"},{"cod":"M99","nome":"OLEO DE ALGODAO"},{"cod":"M100","nome":"OVOS"},{"cod":"M77","nome":"OREGANO"},{"cod":"M80","nome":"PIMENTA DO REINO"},{"cod":"M83","nome":"PIMENTA TABASCO"},{"cod":"M84","nome":"POLENTA DIVELLA"},{"cod":"M102","nome":"POLVILHO DOCE"},{"cod":"M78","nome":"PICLES"},{"cod":"M86","nome":"SAL"},{"cod":"M87","nome":"SAL GROSSO"},{"cod":"M88","nome":"SALSA TARTUFATA"},{"cod":"M93","nome":"TOMATE PELATY"},{"cod":"M92","nome":"TOMATE SECO"},{"cod":"M102","nome":"UVAS PASSAS NEGRA"},{"cod":"M96","nome":"VINAGRE"}]},{"categoria":"BEBIDAS","itens":[{"cod":"B76","nome":"VINHO BRANCO SECO"},{"cod":"B77","nome":"VINHO TINTO SECO"},{"cod":"B52","nome":"CERVEJA COZINHA"}]},{"categoria":"CARNE E CONGELADOS","itens":[{"cod":"P1","nome":"ANCHO"},{"cod":"P2","nome":"CARPACIO"},{"cod":"P9","nome":"CARTUCHE CORDEIRO"},{"cod":"P8","nome":"CARTUCHE COSTELA"},{"cod":"P10","nome":"CARTUCHE FRANGO"},{"cod":"P12","nome":"ESTRACOTTO (CUPIM)"},{"cod":"P3","nome":"ESCALOPE"},{"cod":"P14","nome":"LASANHA PED ( ) INT.( )"},{"cod":"P15","nome":"LINGUIÇA FINA PC"},{"cod":"P4","nome":"OSSOBUCO"},{"cod":"P5","nome":"PARMEGIANA"},{"cod":"P6","nome":"PICADINHO"},{"cod":"P16","nome":"RAGU DE LINGUIÇA"},{"cod":"P7","nome":"TORNEDOR"},{"cod":"P17","nome":"MOLHO FUNGNI"},{"cod":"P18","nome":"CAPONATA"},{"cod":"P19","nome":"BACON PORCIONADO"}]},{"categoria":"PESCADOS","itens":[{"cod":"P20","nome":"ATUM"},{"cod":"P23","nome":"CARPACIO DE POLVO"},{"cod":"P21","nome":"BACALHAU"},{"cod":"P22","nome":"CAMARAO METRI"},{"cod":"P25","nome":"LAGOSTA FILE"},{"cod":"P27","nome":"LULA"},{"cod":"P29","nome":"PEIXE EXECULTIVO"},{"cod":"P28","nome":"MIX FRUTOS DO MAR"},{"cod":"P30","nome":"POLVO TENTACULO"},{"cod":"P32","nome":"ROBALO P"},{"cod":"P31","nome":"SALMAO P"},{"cod":"AP33","nome":"APARA ATUM"},{"cod":"AP34","nome":"APARA ROBALO"},{"cod":"AP35","nome":"APARA SALMAO"}]},{"categoria":"HORTIFRUTI","itens":[{"cod":"H1","nome":"ABACAXI PEROLA"},{"cod":"H2","nome":"ABOBORA CABOTIA"},{"cod":"H3","nome":"ABOBRINHA ITALIANA"},{"cod":"H4","nome":"AGRIÃO(COMUM)"},{"cod":"H5","nome":"ALECRIM"},{"cod":"H6","nome":"ALFACE AMERICANA"},{"cod":"H8","nome":"ALFACE MIMOSA ROXA"},{"cod":"H9","nome":"ALFACE MIMOSA VERDE"},{"cod":"H11","nome":"ALHO DESCASCADO"},{"cod":"H12","nome":"ALHO PORO TALO GRANDE"},{"cod":"H14","nome":"ASPARGO"},{"cod":"H15","nome":"BATATA ASTERIX GRANDE"},{"cod":"H16","nome":"BATATA BAROA GRANDE"},{"cod":"H17","nome":"BATATA BOLINHA PEQUENA"},{"cod":"H19","nome":"BERINGELA"},{"cod":"H20","nome":"BETERRABA"},{"cod":"H21","nome":"BROCOLIS JAPONES"},{"cod":"H23","nome":"CAPIM SANTO"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H26","nome":"CEBOLA ROXA"},{"cod":"H27","nome":"CEBOLETE"},{"cod":"H28","nome":"CEBOLINHA"},{"cod":"H29","nome":"CENOURA GRANDE"},{"cod":"H30","nome":"CHUCHU"},{"cod":"H31","nome":"COENTRO"},{"cod":"H36","nome":"HORTELÃ"},{"cod":"H38","nome":"LARANJA"},{"cod":"H42","nome":"LIMÃO SICILIANO"},{"cod":"H43","nome":"LIMÃO THAITI"},{"cod":"H49","nome":"MANJEIRICÃO"},{"cod":"H50","nome":"MARACUJA"},{"cod":"H54","nome":"PEPINO JAPONES"},{"cod":"H59","nome":"PIMENTA DEDO DE MOÇA"},{"cod":"H60","nome":"PIMENTÃO AMARELO"},{"cod":"H61","nome":"PIMENTÃO VERDE"},{"cod":"H62","nome":"PIMENTÃO VERMELHO"},{"cod":"H64","nome":"RUCULA"},{"cod":"H65","nome":"SALSA CRESPA"},{"cod":"H66","nome":"SALSÃO"},{"cod":"H67","nome":"SALSINHA"},{"cod":"H68","nome":"SALVIA"},{"cod":"H69","nome":"SHIMEJI"},{"cod":"H70","nome":"SHITAKE"},{"cod":"H72","nome":"TOMATE CEREJA"},{"cod":"H75","nome":"TOMILHO"},{"cod":"H77","nome":"VARGEM FRANCESA"}]},{"categoria":"LATICINIO/FRIOS","itens":[{"cod":"L42","nome":"VEJA MULTIUSO"},{"cod":"LA1","nome":"BURRATA ( 200 G)"},{"cod":"LA2","nome":"CREAM CHEESE"},{"cod":"LA3","nome":"CREME DE LEITE FRESCO"},{"cod":"LA4","nome":"CREME DE LEITE FRESCO QUATA"},{"cod":"LA6","nome":"GEMA DE OVO RESFRIADA"},{"cod":"M61","nome":"LEITE INTEGRAL"},{"cod":"LA7","nome":"MANTEIGA COMUM"},{"cod":"LA8","nome":"MASSA FILO AROSA"},{"cod":"LA9","nome":"MASSA FOLHADA AROSA ROLO 3KG"},{"cod":"LA11","nome":"MUSSARELA BÚFALA CEREJA"},{"cod":"LA13","nome":"PRESUNTO PARMA"},{"cod":"LA14","nome":"QUEIJO BRIE (QUATÁ)"},{"cod":"LA15","nome":"QUEIJO GORGONZOLA NACIONAL"},{"cod":"LA17","nome":"QUEIJO GRANA PADANO"},{"cod":"LA18","nome":"QUEIJO GRUYERE"},{"cod":"LA20","nome":"QUEIJO MUSSARELA"},{"cod":"LA21","nome":"QUEIJO PARMESÃO COZINHA"},{"cod":"LA22","nome":"QUEIJO PECORINO"},{"cod":"LA24","nome":"QUEIJO RICOTA"}]},{"categoria":"LIMPEZA / OUTROS","itens":[{"cod":"L1","nome":"AGUA SANITARIA"},{"cod":"L2","nome":"ALCOOL 70º"},{"cod":"L5","nome":"SANITIZANTE"},{"cod":"L10","nome":"DETERGENTE 5L"},{"cod":"L11","nome":"FIBRA"},{"cod":"L12","nome":"BUCHA"},{"cod":"L17","nome":"LUVA NITRILICA"},{"cod":"L19","nome":"MASTER GRILL 5LTS"},{"cod":"L26","nome":"PAPEL TOALHA EM ROLO"},{"cod":"L36","nome":"SACO ALVEJADO"},{"cod":"L41","nome":"TOUCA DESCARTAVEL"},{"cod":"E6","nome":"FILME DE PVC 38CMX800MT"},{"cod":"E7","nome":"FILME DE PVC 60CMX800MT"},{"cod":"E14","nome":"SACO BOBINA PICOTADA 20X30"},{"cod":"E15","nome":"SACO BOBINA PICOTADA 30X40"},{"cod":"E16","nome":"SACO BOBINA PICOTADA 40X60"},{"cod":"E21","nome":"ETIQUETA MANIPULACAO"}]}]};
+const DATA = {"REFEITORIO":[{"categoria":"MERCEARIA","itens":[{"cod":"M14","nome":"ARROZ BRANCO"},{"cod":"M46","nome":"FEIJAO CARIOCA"},{"cod":"M47","nome":"FEIJAO PRETO"},{"cod":"RF01","nome":"AÇUCAR 5KG"},{"cod":"M24","nome":"CAFÉ"},{"cod":"M27","nome":"CALDO DE GALINHA"},{"cod":"M26","nome":"CALDO DE CARNE"},{"cod":"M64","nome":"MACARRAO ESPAGUETE"},{"cod":"RF02","nome":"MACARRAO PENNE"},{"cod":"M76","nome":"OLEO DE SOJA"}]},{"categoria":"LATICINIO","itens":[{"cod":"M61","nome":"LEITE INTEGRAL"},{"cod":"LA3","nome":"CREME DE LEITE"}]},{"categoria":"TEMPERO","itens":[{"cod":"M36","nome":"CORANTE"},{"cod":"M14","nome":"AÇAFRAO"},{"cod":"M77","nome":"OREGANO"},{"cod":"M80","nome":"PIMENTA DO REINO PO"},{"cod":"RF04","nome":"DIVERSOS (PAPRICA,CHIMICHURE,LEMOM .ETC)"}]},{"categoria":"SALADA / FLV","itens":[{"cod":"RF05","nome":"TOMATE EXTRA"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H61","nome":"PIMENTAO"},{"cod":"H58","nome":"PIMENTA DE CHEIRO"},{"cod":"H2","nome":"ABOBORA JAPONESA"},{"cod":"RF06","nome":"ABOBORA ITALIA"},{"cod":"RF07","nome":"CHUCHU"},{"cod":"H15","nome":"BATATA ASTERIX"},{"cod":"RF08","nome":"BATATA DOCE"},{"cod":"H31","nome":"COENTRO"},{"cod":"H67","nome":"SALSINHA"},{"cod":"H7","nome":"ALFACE"},{"cod":"H63","nome":"REPOLHO"}]},{"categoria":"PROTEINA","itens":[]}],"MASSARIA":[{"categoria":"MERCEARIA","itens":[{"cod":"M88","nome":"SALSA TARTUFADA"},{"cod":"M40","nome":"FARINHA DE ARROZ"},{"cod":"M41","nome":"FARINHA DE TRIGO 25KG"},{"cod":"M61","nome":"LEITE INTEGRAL"},{"cod":"H49","nome":"MANJERICÃO"},{"cod":"M65","nome":"MEL"},{"cod":"M101","nome":"OVOS CAIPIRA"},{"cod":"E12","nome":"PAPEL MANTEIGA"},{"cod":"M103","nome":"SÊMOLA RIMACINATA"},{"cod":"M94","nome":"TINTA DE LULA"},{"cod":"B77","nome":"VINHO TINTO"}]},{"categoria":"LATICÍNIOS/FRIOS","itens":[{"cod":"LA14","nome":"QUEIJO BRIE"},{"cod":"LA10","nome":"QUEIJO MUSSARELA BÚFALA"},{"cod":"LA21","nome":"QUEIJO PARMESÃO"},{"cod":"PP01","nome":"RECHEIO VITELO"},{"cod":"LA3","nome":"CREME DE LEITE"}]},{"categoria":"LIMPEZA/EMBALAGEM","itens":[{"cod":"L2","nome":"ÁLCOOL"},{"cod":"L1","nome":"ÁGUA SANITÁRIA"},{"cod":"L12","nome":"BUCHA"},{"cod":"L36","nome":"PANO"},{"cod":"E6","nome":"PAPEL FILME 38x60"},{"cod":"L26","nome":"PAPEL TOALHA"},{"cod":"E21","nome":"ROLO ETIQUETA"},{"cod":"L17","nome":"LUVA NITRÍLICA M"},{"cod":"E14","nome":"SACO PICOTE 20x30"}]},{"categoria":"FLV/HORTIFRUTI","itens":[{"cod":"H12","nome":"ALHO PORRO"},{"cod":"H15","nome":"BATATA ASTERIX"},{"cod":"H18","nome":"BATATA ROXA"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H29","nome":"CENOURA"},{"cod":"H32","nome":"ESPINAFRE"},{"cod":"H44","nome":"MAÇÃ"},{"cod":"H66","nome":"SALSÃO"}]}],"LIMPEZA":[{"categoria":"PRODUTOS DE LIMPEZA","itens":[{"cod":"L1","nome":"ÁGUA SANITÁRIA"},{"cod":"L2","nome":"ÁLCOOL"},{"cod":"L3","nome":"DESINFETANTE"},{"cod":"L4","nome":"DETERGENTE"},{"cod":"L5","nome":"SABÃO LÍQUIDO CLIENTE (AZUL)"},{"cod":"L6","nome":"SABÃO LÍQUIDO FUNCIONÁRIO (AMARELO)"},{"cod":"L7","nome":"ODORIZADOR REFIL"},{"cod":"L8","nome":"ODORIZADOR 400ML"},{"cod":"L9","nome":"MULT USO"},{"cod":"L10","nome":"PAPEL TOALHA CLIENTE"},{"cod":"L11","nome":"PAPEL TOALHA FUNCIONÁRIO"},{"cod":"L12","nome":"PAPEL HIGIÊNICO FUNCIONÁRIO"},{"cod":"L13","nome":"PAPEL HIGIÊNICO CLIENTE"},{"cod":"L14","nome":"PROTETOR DE VASO"},{"cod":"L15","nome":"PANO DE CHÃO"},{"cod":"L16","nome":"FIO DENTAL"},{"cod":"L17","nome":"SACO LIXO 200L"},{"cod":"L18","nome":"SACO DE LIXO 60L"},{"cod":"L19","nome":"FIBRAÇO"},{"cod":"L20","nome":"BUCHA"},{"cod":"L21","nome":"BALINHA"},{"cod":"L22","nome":"LUVA LIMPEZA"},{"cod":"L23","nome":"LUVA NITRÍLICA"}]}],"CONFEITARIA":[{"categoria":"MERCEARIA","itens":[{"cod":"M1","nome":"ACUCAR CRYSTAL","un":"KG"},{"cod":"M4","nome":"ACUCAR DE CONFEITEIRO","un":"KG"},{"cod":"M3","nome":"ACUCAR REFINADO","un":"KG"},{"cod":"M5","nome":"AMIDO DE MILHO","un":"UNI"},{"cod":"CF01","nome":"BISCOITO CHAMPAGNE","un":"PC"},{"cod":"CF02","nome":"CAFÉ EM PO","un":"KG"},{"cod":"CF03","nome":"DOCE DE LEITE","un":"UNI"},{"cod":"M35","nome":"FARINHA DE TRIGO","un":"KG"},{"cod":"CF04","nome":"FARINHA TRIGO INTEGRAL","un":"KG"},{"cod":"M37","nome":"FERMENTO BIOLOGICO","un":"KG"},{"cod":"M38","nome":"FERMENTO QUIMICO","un":"KG"},{"cod":"M39","nome":"GELATINA S/ SABOR","un":"CX"},{"cod":"CF05","nome":"GERGELIN BRANCO","un":"KG"},{"cod":"M62","nome":"LEITE CONDENSADO","un":"LT"}]},{"categoria":"CHOCOLATES","itens":[{"cod":"M19","nome":"CHOCOLATE BARRA AO LEITE COMUM","un":"KG"},{"cod":"M20","nome":"CHOCOLATE BARRA BRANCA COMUM","un":"KG"},{"cod":"M21","nome":"CHOCOLATE BARRA MEIO AMARGO COMUM","un":"KG"},{"cod":"CF06","nome":"CHOCOLATE EM PO 100%","un":"KG"},{"cod":"CF07","nome":"CHOCOLATE EM PO 50%","un":"KG"},{"cod":"CF08","nome":"CHOCOLATE MEIO AMARGO FRACIONADO","un":"KG"}]},{"categoria":"HORTIFRUTI","itens":[{"cod":"CF09","nome":"LIMÃO SICILIANO","un":"KG"},{"cod":"CF10","nome":"ALECRIM","un":"UNI"},{"cod":"CF11","nome":"OVO DE GALINHA","un":"LT"},{"cod":"CF12","nome":"AMORA CONGELADA","un":"PACOTE"},{"cod":"CF13","nome":"MORANGO CONGELADO","un":"PACOTE"},{"cod":"CF14","nome":"FRAMBOEZA","un":"PACOTE"}]},{"categoria":"LIMPEZA","itens":[{"cod":"CF15","nome":"SACO PICOTE","un":"KG"},{"cod":"CF16","nome":"PANO DE CHÃO","un":"UNI"},{"cod":"CF17","nome":"PAPEL ALUMINIO","un":"UNI"},{"cod":"CF18","nome":"PAPEL TOALHA","un":"RL"},{"cod":"CF19","nome":"DETEGENTE","un":"LT"},{"cod":"CF20","nome":"BUCHA","un":"UNI"},{"cod":"CF21","nome":"BUCHA DE FIBRA","un":"UNI"}]},{"categoria":"PROTEINAS E LATICINIOS","itens":[{"cod":"CF22","nome":"LEITE INTEGRAL 1L","un":"LT"},{"cod":"LA19","nome":"QUEIJO MASCARPONE","un":"KG"},{"cod":"CF23","nome":"QUEIJO PROVOLONE","un":"KG"},{"cod":"CF24","nome":"CREME DE LEITE RAR","un":"UNI"},{"cod":"LA6","nome":"GEMA DE OVO"},{"cod":"CF25","nome":"LINGUIÇA CALABRESA"},{"cod":"M54","nome":"MANTEIGA S SAL","un":"LT"}]}],"BAR":[{"categoria":"BITTER","itens":[{"cod":"B0","nome":"ANGOSTURA BITTER"},{"cod":"B1","nome":"ANGOSTURA LARANJA"},{"cod":"B2","nome":"APEROL"},{"cod":"B3","nome":"CAMPARI"},{"cod":"B4","nome":"MARTINI BIANCO"},{"cod":"B5","nome":"MARTINI EXTRA DRY"},{"cod":"B6","nome":"VERMOUTH ROSSO DI TORINO"}]},{"categoria":"GIN","itens":[{"cod":"B7","nome":"GIN BEEFEATER"},{"cod":"B8","nome":"GIN GORDONS"},{"cod":"B9","nome":"GIN TANQUERAY"}]},{"categoria":"TEQUILA","itens":[{"cod":"B24","nome":"TEQUILA DON JULIO BLANCO"},{"cod":"B25","nome":"TEQUILA JOSE CUERVO PRATA"},{"cod":"B26","nome":"TEQUILA JOSE CUERVO OURO"}]},{"categoria":"RUM","itens":[{"cod":"B18","nome":"Bacardi Carta BRANCA"},{"cod":"B018","nome":"Bacardi Carta OURO"},{"cod":"B021","nome":"BOTRAN 5"},{"cod":"B22","nome":"BOTRAN 8"}]},{"categoria":"LICOR","itens":[{"cod":"--","nome":"CREME DE CASSIS STOCK"},{"cod":"B11","nome":"LICOR 43"},{"cod":"B12","nome":"LICOR BAILEYS"},{"cod":"B13","nome":"LICOR CONTREAU"},{"cod":"B14","nome":"LICOR CURACAU FINE"},{"cod":"B15","nome":"LICOR DE CAFÉ"},{"cod":"B16","nome":"LIMOCELLO"},{"cod":"B17","nome":"TOSO GRAPPA NERO MORRA"}]},{"categoria":"XAROPES E SUCOS","itens":[{"cod":"B28","nome":"XAROPE MONIN GRENADINE"},{"cod":"B29","nome":"XAROPE MONIN MAÇA VERDE"},{"cod":"B30","nome":"XAROPE MONIN TORANJA"},{"cod":"S1","nome":"XAROPE MONNIN CRANBERRY"},{"cod":"M91","nome":"SUCO DE TOMATE"},{"cod":"SB1","nome":"SUCO DE CRANBERRY"}]},{"categoria":"CACHAÇA","itens":[{"cod":"B27","nome":"VALE VERDE"},{"cod":"B19","nome":"CACHACA ESPIRITO DE MINAS"},{"cod":"B20","nome":"VELHO BARREIRO"}]},{"categoria":"VODKA","itens":[{"cod":"B31","nome":"ABSOLUT"},{"cod":"B32","nome":"BELVEDERE"},{"cod":"B33","nome":"GREY GOOSE"},{"cod":"B34","nome":"VODKA SMIRNOFF"}]},{"categoria":"WHISKY","itens":[{"cod":"B35","nome":"GLENLIVET 15"},{"cod":"B36","nome":"THE GLENLIVET FOUNDER'S RESERVE"},{"cod":"B37","nome":"GOLD LABEL"},{"cod":"B38","nome":"MACALLAN 12"},{"cod":"B39","nome":"BULLEIT Bourbon"},{"cod":"B40","nome":"BLACK LABEL"},{"cod":"B41","nome":"BUCHANANS 12"},{"cod":"B42","nome":"CHIVAS REGAL"},{"cod":"B43","nome":"JACK DANIELS"},{"cod":"B44","nome":"OLD PARR"},{"cod":"B45","nome":"RED LABEL"},{"cod":"B46","nome":"ROYAL SALUTE"}]},{"categoria":"OUTRAS","itens":[{"cod":"B21","nome":"PISCO CAPEL"},{"cod":"B23","nome":"REMY MARTIN VSOP"}]},{"categoria":"CERVEJAS","itens":[{"cod":"B53","nome":"HEYNEKEN LONG NECK"},{"cod":"B53","nome":"HEYNEKEN 0% LONG NECK"},{"cod":"B49","nome":"CORONA 0% LONG NECK"},{"cod":"B50","nome":"STELLA LONG NECK"},{"cod":"B51","nome":"STELLA PURO GOLD LONG NECK"},{"cod":"B52","nome":"CERVEJA COZINHA SKOL LT"}]},{"categoria":"ÁGUAS","itens":[{"cod":"B70","nome":"ÁGUA PANNA"},{"cod":"B71","nome":"ÁGUA SANPELEGRINO"},{"cod":"B72","nome":"ÁGUA INGÁ COM GÁS"},{"cod":"B73","nome":"ÁGUA INGÁ SEM GÁS"},{"cod":"B74","nome":"ÁGUA DE COCO DUCOCO"}]},{"categoria":"REFRIGERANTE/ENERGÉTICOS","itens":[{"cod":"B59","nome":"COCA COLA"},{"cod":"B60","nome":"COCA COLA ZERO"},{"cod":"B61","nome":"GUARANÁ"},{"cod":"B62","nome":"GUARANÁ ZERO"},{"cod":"B63","nome":"TÔNICA"},{"cod":"B64","nome":"TÔNICA ZERO"},{"cod":"B65","nome":"SODA"},{"cod":"B66","nome":"SODA ZERO"},{"cod":"B67","nome":"SCHEPPES CITRUS"},{"cod":"B68","nome":"RED BULL TRADICIONAL 250 ML"},{"cod":"B69","nome":"RED BULL TROPICAL 250 ML"}]},{"categoria":"CAFÉ CAPSULAS 3 CORAÇÕES","itens":[{"cod":"D3","nome":"FORZA"},{"cod":"D2","nome":"DIAMOND"},{"cod":"D11","nome":"DECAF"},{"cod":"D12","nome":"CAPPUCCINO"},{"cod":"D4","nome":"CHÁ HORTELÃ"}]},{"categoria":"OUTROS","itens":[{"cod":"D1","nome":"PALITO DECORATIVO"},{"cod":"M38","nome":"EMULSIFICANTE 200 GRAMAS"},{"cod":"D16","nome":"CAFÉ FRÃOS P/ DECORAR"}]},{"categoria":"EMBALAGEM / LIMPEZA","itens":[{"cod":"L1","nome":"ALCOOL"},{"cod":"--","nome":"ALCOOL EM GEL"},{"cod":"--","nome":"PAPEL TOALHA"},{"cod":"D11","nome":"EMBALAGEM 500ML"},{"cod":"D12","nome":"EMBALAGEM 750 ML"},{"cod":"D13","nome":"CARD LINE P"},{"cod":"D13","nome":"CARD LINEG"},{"cod":"D15","nome":"SACOLA KRAFT"},{"cod":"D5","nome":"BOBINA TERMICA"},{"cod":"LA17","nome":"QUEIJO GRANNA"},{"cod":"D6","nome":"VELA AZUL"},{"cod":"D8","nome":"VELA ROSA"},{"cod":"D9","nome":"VELA BRANCA"},{"cod":"D10","nome":"VELA AMARELA"},{"cod":"--","nome":"COPO DESCARTAVEIS"}]},{"categoria":"HORTIFRUTI","itens":[{"cod":"H5","nome":"ALECRIM"},{"cod":"H22","nome":"CAJU"},{"cod":"H23","nome":"CAPIM SANTO"},{"cod":"H35","nome":"GENGIBRE"},{"cod":"H36","nome":"HORTELÃ"},{"cod":"H37","nome":"KIWI"},{"cod":"H38","nome":"LARANJA"},{"cod":"H39","nome":"LARANJA BAHIA"},{"cod":"H41","nome":"LIMA DA PERCIA"},{"cod":"H43","nome":"LIMAO"},{"cod":"H42","nome":"LIMAO SICILIANO"},{"cod":"H45","nome":"MACÃ VERDE"},{"cod":"H50","nome":"MARACUJA"},{"cod":"H52","nome":"MORANGO"},{"cod":"H71","nome":"TANGERINA"},{"cod":"H76","nome":"TORANJA"},{"cod":"H78","nome":"MOLHO INGLES"}]}],"COZINHA":[{"categoria":"MERCEARIA","itens":[{"cod":"M1","nome":"AÇAFRÃO"},{"cod":"M2","nome":"AÇAFRÃO ZAF"},{"cod":"M3","nome":"ACETO BALSAMICO"},{"cod":"M5","nome":"AÇUCAR CRISTAL"},{"cod":"M6","nome":"ACÇUCAR REF"},{"cod":"M9","nome":"ALCAPARAS"},{"cod":"M10","nome":"AMÉNDOAS LAM"},{"cod":"M11","nome":"AMIDO DE MILHO"},{"cod":"M12","nome":"CORANTE AMARELO"},{"cod":"1","nome":"ARROZ NEGRO"},{"cod":"M13","nome":"ARROZ ARBORIO"},{"cod":"M15","nome":"AZEITE 5L"},{"cod":"M16","nome":"AZEITE TRUFADO"},{"cod":"M17","nome":"AZEITONAS FATEADA PRETA"},{"cod":"M18","nome":"AZEITONAS VERDE S/C"},{"cod":"M20","nome":"BICARBONATO DE SODIO"},{"cod":"M101","nome":"CASTANHA DO PARA"},{"cod":"M28","nome":"CEREJA COM TALO"},{"cod":"M4","nome":"CREME BALSAMICO"},{"cod":"M41","nome":"FARINHA DE TRIGO"},{"cod":"M44","nome":"FARINHA PANKO"},{"cod":"M49","nome":"FERMENTO QUIMICO"},{"cod":"M50","nome":"FLOR DE SAL"},{"cod":"M51","nome":"FUMAÇA LIQ"},{"cod":"M52","nome":"FUNGHI SECO"},{"cod":"M54","nome":"GAS SIFÃO CAPSULA"},{"cod":"M53","nome":"GÁS PARA MAÇARICO MAP"},{"cod":"M57","nome":"GLAÇUCAR"},{"cod":"M59","nome":"KETCHUP HEINZ"},{"cod":"M62","nome":"MACARRAO LINGUINI 14"},{"cod":"M89","nome":"MACARRAO SPAGHETI 8"},{"cod":"M65","nome":"MEL"},{"cod":"M68","nome":"MOLHO INGLES"},{"cod":"M69","nome":"MOLHO SHOYO"},{"cod":"M70","nome":"MOLHO DE TOMATE"},{"cod":"M71","nome":"MOSTARDA"},{"cod":"M72","nome":"MOSTARDA EM GR ALCINE"},{"cod":"M73","nome":"MOSTARDA DIJON"},{"cod":"M74","nome":"NOZ MOSCADA (BOLINHA)"},{"cod":"M76","nome":"ÒLEO DE SOJA"},{"cod":"M99","nome":"OLEO DE ALGODAO"},{"cod":"M100","nome":"OVOS"},{"cod":"M77","nome":"OREGANO"},{"cod":"M80","nome":"PIMENTA DO REINO"},{"cod":"M83","nome":"PIMENTA TABASCO"},{"cod":"M84","nome":"POLENTA DIVELLA"},{"cod":"M102","nome":"POLVILHO DOCE"},{"cod":"M78","nome":"PICLES"},{"cod":"M86","nome":"SAL"},{"cod":"M87","nome":"SAL GROSSO"},{"cod":"M88","nome":"SALSA TARTUFATA"},{"cod":"M93","nome":"TOMATE PELATY"},{"cod":"M92","nome":"TOMATE SECO"},{"cod":"M102","nome":"UVAS PASSAS NEGRA"},{"cod":"M96","nome":"VINAGRE"}]},{"categoria":"BEBIDAS","itens":[{"cod":"B76","nome":"VINHO BRANCO SECO"},{"cod":"B77","nome":"VINHO TINTO SECO"},{"cod":"B52","nome":"CERVEJA COZINHA"}]},{"categoria":"CARNE E CONGELADOS","itens":[{"cod":"P1","nome":"ANCHO"},{"cod":"P2","nome":"CARPACIO"},{"cod":"P9","nome":"CARTUCHE CORDEIRO"},{"cod":"P8","nome":"CARTUCHE COSTELA"},{"cod":"P10","nome":"CARTUCHE FRANGO"},{"cod":"P12","nome":"ESTRACOTTO (CUPIM)"},{"cod":"P3","nome":"ESCALOPE"},{"cod":"P14","nome":"LASANHA PED ( ) INT.( )"},{"cod":"P15","nome":"LINGUIÇA FINA PC"},{"cod":"P4","nome":"OSSOBUCO"},{"cod":"P5","nome":"PARMEGIANA"},{"cod":"P6","nome":"PICADINHO"},{"cod":"P16","nome":"RAGU DE LINGUIÇA"},{"cod":"P7","nome":"TORNEDOR"},{"cod":"P17","nome":"MOLHO FUNGNI"},{"cod":"P18","nome":"CAPONATA"},{"cod":"P19","nome":"BACON PORCIONADO"}]},{"categoria":"PESCADOS","itens":[{"cod":"P20","nome":"ATUM"},{"cod":"P23","nome":"CARPACIO DE POLVO"},{"cod":"P21","nome":"BACALHAU"},{"cod":"P22","nome":"CAMARAO METRI"},{"cod":"P25","nome":"LAGOSTA FILE"},{"cod":"P27","nome":"LULA"},{"cod":"P29","nome":"PEIXE EXECULTIVO"},{"cod":"P28","nome":"MIX FRUTOS DO MAR"},{"cod":"P30","nome":"POLVO TENTACULO"},{"cod":"P32","nome":"ROBALO P"},{"cod":"P31","nome":"SALMAO P"},{"cod":"AP33","nome":"APARA ATUM"},{"cod":"AP34","nome":"APARA ROBALO"},{"cod":"AP35","nome":"APARA SALMAO"}]},{"categoria":"HORTIFRUTI","itens":[{"cod":"H1","nome":"ABACAXI PEROLA"},{"cod":"H2","nome":"ABOBORA CABOTIA"},{"cod":"H3","nome":"ABOBRINHA ITALIANA"},{"cod":"H4","nome":"AGRIÃO(COMUM)"},{"cod":"H5","nome":"ALECRIM"},{"cod":"H6","nome":"ALFACE AMERICANA"},{"cod":"H8","nome":"ALFACE MIMOSA ROXA"},{"cod":"H9","nome":"ALFACE MIMOSA VERDE"},{"cod":"H11","nome":"ALHO DESCASCADO"},{"cod":"H12","nome":"ALHO PORO TALO GRANDE"},{"cod":"H14","nome":"ASPARGO"},{"cod":"H15","nome":"BATATA ASTERIX GRANDE"},{"cod":"H16","nome":"BATATA BAROA GRANDE"},{"cod":"H17","nome":"BATATA BOLINHA PEQUENA"},{"cod":"H19","nome":"BERINGELA"},{"cod":"H20","nome":"BETERRABA"},{"cod":"H21","nome":"BROCOLIS JAPONES"},{"cod":"H23","nome":"CAPIM SANTO"},{"cod":"H24","nome":"CEBOLA"},{"cod":"H26","nome":"CEBOLA ROXA"},{"cod":"H27","nome":"CEBOLETE"},{"cod":"H28","nome":"CEBOLINHA"},{"cod":"H29","nome":"CENOURA GRANDE"},{"cod":"H30","nome":"CHUCHU"},{"cod":"H31","nome":"COENTRO"},{"cod":"H36","nome":"HORTELÃ"},{"cod":"H38","nome":"LARANJA"},{"cod":"H42","nome":"LIMÃO SICILIANO"},{"cod":"H43","nome":"LIMÃO THAITI"},{"cod":"H49","nome":"MANJEIRICÃO"},{"cod":"H50","nome":"MARACUJA"},{"cod":"H54","nome":"PEPINO JAPONES"},{"cod":"H59","nome":"PIMENTA DEDO DE MOÇA"},{"cod":"H60","nome":"PIMENTÃO AMARELO"},{"cod":"H61","nome":"PIMENTÃO VERDE"},{"cod":"H62","nome":"PIMENTÃO VERMELHO"},{"cod":"H64","nome":"RUCULA"},{"cod":"H65","nome":"SALSA CRESPA"},{"cod":"H66","nome":"SALSÃO"},{"cod":"H67","nome":"SALSINHA"},{"cod":"H68","nome":"SALVIA"},{"cod":"H69","nome":"SHIMEJI"},{"cod":"H70","nome":"SHITAKE"},{"cod":"H72","nome":"TOMATE CEREJA"},{"cod":"H75","nome":"TOMILHO"},{"cod":"H77","nome":"VARGEM FRANCESA"}]},{"categoria":"LATICINIO/FRIOS","itens":[{"cod":"L42","nome":"VEJA MULTIUSO"},{"cod":"LA1","nome":"BURRATA ( 200 G)"},{"cod":"LA2","nome":"CREAM CHEESE"},{"cod":"LA3","nome":"CREME DE LEITE FRESCO"},{"cod":"LA4","nome":"CREME DE LEITE FRESCO QUATA"},{"cod":"LA6","nome":"GEMA DE OVO RESFRIADA"},{"cod":"M61","nome":"LEITE INTEGRAL"},{"cod":"LA7","nome":"MANTEIGA COMUM"},{"cod":"LA8","nome":"MASSA FILO AROSA"},{"cod":"LA9","nome":"MASSA FOLHADA AROSA ROLO 3KG"},{"cod":"LA11","nome":"MUSSARELA BÚFALA CEREJA"},{"cod":"LA13","nome":"PRESUNTO PARMA"},{"cod":"LA14","nome":"QUEIJO BRIE (QUATÁ)"},{"cod":"LA15","nome":"QUEIJO GORGONZOLA NACIONAL"},{"cod":"LA17","nome":"QUEIJO GRANA PADANO"},{"cod":"LA18","nome":"QUEIJO GRUYERE"},{"cod":"LA20","nome":"QUEIJO MUSSARELA"},{"cod":"LA21","nome":"QUEIJO PARMESÃO COZINHA"},{"cod":"LA22","nome":"QUEIJO PECORINO"},{"cod":"LA24","nome":"QUEIJO RICOTA"}]},{"categoria":"LIMPEZA / OUTROS","itens":[{"cod":"L1","nome":"AGUA SANITARIA"},{"cod":"L2","nome":"ALCOOL 70º"},{"cod":"L5","nome":"SANITIZANTE"},{"cod":"L10","nome":"DETERGENTE 5L"},{"cod":"L11","nome":"FIBRA"},{"cod":"L12","nome":"BUCHA"},{"cod":"L17","nome":"LUVA NITRILICA"},{"cod":"L19","nome":"MASTER GRILL 5LTS"},{"cod":"L26","nome":"PAPEL TOALHA EM ROLO"},{"cod":"L36","nome":"SACO ALVEJADO"},{"cod":"L41","nome":"TOUCA DESCARTAVEL"},{"cod":"E6","nome":"FILME DE PVC 38CMX800MT"},{"cod":"E7","nome":"FILME DE PVC 60CMX800MT"},{"cod":"E14","nome":"SACO BOBINA PICOTADA 20X30"},{"cod":"E15","nome":"SACO BOBINA PICOTADA 30X40"},{"cod":"E16","nome":"SACO BOBINA PICOTADA 40X60"},{"cod":"E21","nome":"ETIQUETA MANIPULACAO"}]}]};
 
 // ================================================================
 // CONFIG & FIREBASE — Credenciais fixas (projeto requisicao-elton)
@@ -1724,7 +2051,7 @@ function entrar(nome, setor, papel) {
     if (tabCfg) tabCfg.style.display = isLogistica ? 'none' : 'inline-block';
     document.getElementById('page-master-req').classList.add('active');
     showPage('master-req');
-    if (db) { escutarRequisicoes(); escutarContagens(); escutarAvisos(); escutarProdutosExtra(); }
+    if (db) { escutarRequisicoes(); escutarContagens(); escutarAvisos(); escutarProdutosExtra(); escutarNotificacoesMaster(); }
     else { renderMasterReqs(); atualizarStats(); escutarProdutosExtra(); }
     atualizarStats();
     renderHistoricoLocal();
@@ -1749,6 +2076,11 @@ function entrar(nome, setor, papel) {
     const bell = document.getElementById('notifBellBtn');
     if (bell) bell.style.display = 'flex';
   }
+
+  // 📱 Menu lateral: aberto em telas grandes, fechado no mobile
+  const sbLabel = document.getElementById('sidebarSetorLabel');
+  if (sbLabel) sbLabel.textContent = isLogistica ? LOGISTICA_ROTULO : (isMaster ? 'Painel Master' : ('Setor: ' + (setor || '—')));
+  document.body.classList.toggle('sidebar-open', window.innerWidth > 900);
 
   // 🎨 Recursos novos: tema do setor, devolução (JERSON), chat e instalação
   aplicarTemaSetor(isMaster ? null : setor);
@@ -1782,7 +2114,7 @@ function entrar(nome, setor, papel) {
 function logout() {
   if (!confirm(`Sair da conta "${usuarioAtual}"?`)) return;
   // Remove listeners Firebase
-  if (db) { db.ref('requisicoes').off(); db.ref('contagens').off(); db.ref('devolucoes').off(); db.ref('mensagens').off(); }
+  if (db) { db.ref('requisicoes').off(); db.ref('contagens').off(); db.ref('devolucoes').off(); db.ref('mensagens').off(); db.ref('notificacoesMaster').off(); db.ref('avisos').off(); db.ref('produtosExtra').off(); db.ref('exclusoesNotif').off(); }
   pararAlarmeRetirada();
   fecharChat();
   aplicarTemaSetor(null);
@@ -1796,6 +2128,8 @@ function logout() {
   document.getElementById('appHeader').style.display = 'none';
   document.getElementById('navTabsMaster').style.display = 'none';
   document.getElementById('navTabsFuncionario').style.display = 'none';
+  document.body.classList.remove('sidebar-open');
+  const sbOv = document.getElementById('sidebarOverlay'); if (sbOv) sbOv.classList.remove('show');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('loginNome').value = '';
   document.getElementById('loginSetor').value = '';
@@ -1848,7 +2182,15 @@ function escutarRequisicoes() {
     if (!isFirst && isMaster) {
       Object.entries(data).forEach(([id, req]) => {
         if (!antigasIds.includes(id) && req.status === 'pendente') {
-          notificarNova(req);
+          const tp = req.tipoSolicitacao;
+          if (tp === 'urgente' || tp === 'sugestao') {
+            // A notificação principal chega pelo nó notificacoesMaster; fallback caso o nó falhe
+            setTimeout(() => {
+              if (!_notifiedReqIds.has(id)) notificarNova(req, id);
+            }, 1600);
+          } else {
+            notificarNova(req, id);
+          }
         }
       });
     }
@@ -2314,22 +2656,101 @@ function setSyncStatus(status) {
 }
 
 // ================================================================
-// NOTIFICAÇÃO NOVA REQUISIÇÃO
+// NOTIFICAÇÃO NOVA REQUISIÇÃO / URGENTE / SUGESTÃO (MASTER)
 // ================================================================
-function notificarNova(req) {
-  const body = `📦 <strong>${req.setor}</strong> — ${req.requisitante}<br>
-    <span style="color:#757575;font-size:.82rem">${Object.keys(req.itens||{}).length} itens${(req.extras||[]).length?' + '+(req.extras||[]).length+' extras':''}</span><br>
+const _notifiedReqIds = new Set();
+let _notifMasterVistas = new Set();
+let _notifMasterIniciado = false;
+
+function notificarNova(req, reqId) {
+  if (reqId) _notifiedReqIds.add(reqId);
+  const tp = req.tipoSolicitacao || 'normal';
+  const isUrg = tp === 'urgente';
+  const isSug = tp === 'sugestao';
+  const obs = (req.observacao || '').trim();
+  const body = `${isUrg ? '<div style="font-weight:800;color:#b71c1c;margin-bottom:4px">🚨 URGENTE — acabou/acabando no setor</div>' : isSug ? '<div style="font-weight:800;color:#8a5a00;margin-bottom:4px">💡 SUGESTÃO DE PRODUTO</div>' : ''}
+    📦 <strong>${_esc(_setorLabel(req))}</strong> — ${_esc(req.requisitante || '')}<br>
+    <span style="color:#757575;font-size:.82rem">${Object.keys(req.itens||{}).length} itens${(req.extras||[]).length?' + '+(req.extras||[]).length+' extras':''}</span>
+    ${obs ? `<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:${isUrg?'#fff1f1':'#fff9e8'};border-left:4px solid ${isUrg?'#d32f2f':'#f59e0b'};font-size:.86rem;line-height:1.5">${_esc(obs)}</div>` : ''}<br>
     🕐 ${new Date(req.timestamp).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})}`;
   const title = document.getElementById('notifTitle');
   const icon = document.getElementById('notifIcon');
-  if (title) title.textContent = '🔔 Nova Requisição!';
-  if (icon) icon.textContent = '📋';
+  if (title) title.textContent = isUrg ? '🚨 REQUISIÇÃO URGENTE!' : isSug ? '💡 Sugestão de Produto!' : '🔔 Nova Requisição!';
+  if (icon) icon.textContent = isUrg ? '🚨' : isSug ? '💡' : '📋';
   document.getElementById('notifBody').innerHTML = body;
+  const btnP = document.getElementById('notifBtnPrimary');
+  if (btnP) btnP.textContent = '📋 Ver requisições';
   document.getElementById('notifOverlay').classList.add('show');
-  // 🔔 Som + animação
-  tocarSom('nova-req');
+  tocarSom(isUrg ? 'urgente' : isSug ? 'new-product' : 'nova-req');
   animarSino();
-  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {}
+  try { navigator.vibrate && navigator.vibrate(isUrg ? [400,150,400,150,700] : isSug ? [200,100,200] : [200, 100, 200]); } catch(e) {}
+  addNotifLocal({
+    tipo: isUrg ? 'urgente' : isSug ? 'new-product' : 'aviso',
+    titulo: isUrg ? '🚨 URGENTE — ' + _setorLabel(req) : isSug ? '💡 SUGESTÃO — ' + _setorLabel(req) : '🔔 Nova requisição — ' + _setorLabel(req),
+    corpo: (isUrg ? '🚨 <strong>URGENTE</strong>' : isSug ? '💡 <strong>SUGESTÃO</strong>' : '📋 Nova requisição') + ` de <strong>${_esc(req.requisitante || '')}</strong>` + (obs ? `<br><em>“${_esc(obs)}”</em>` : ''),
+    ts: req.timestamp || Date.now()
+  });
+}
+
+function notificarSolicitacaoMaster(n) {
+  if (!n) return;
+  if (n.reqId && _notifiedReqIds.has(n.reqId)) return;
+  if (n.reqId) _notifiedReqIds.add(n.reqId);
+  const isUrg = n.tipo === 'urgente';
+  const obs = (n.observacao || '').trim();
+  const titulo = isUrg ? '🚨 URGENTE — ' + (n.setor || 'Setor') : '💡 SUGESTÃO — ' + (n.setor || 'Setor');
+  const icon = document.getElementById('notifIcon');
+  const title = document.getElementById('notifTitle');
+  if (icon) icon.textContent = isUrg ? '🚨' : '💡';
+  if (title) title.textContent = isUrg ? '🚨 SOLICITAÇÃO URGENTE!' : '💡 SUGESTÃO DE PRODUTO!';
+  const bodyEl = document.getElementById('notifBody');
+  if (bodyEl) bodyEl.innerHTML = `
+    <div style="font-weight:800;font-size:.95rem;color:${isUrg?'#b71c1c':'#8a5a00'};margin-bottom:6px">${isUrg ? '🚨 URGENTE — acabou/acabando no setor' : '💡 Sugestão de produto'}</div>
+    <div style="margin-bottom:6px">🏢 <strong>${_esc(n.setor || '—')}</strong> — ${_esc(n.requisitante || '—')}</div>
+    <div style="padding:10px 12px;border-radius:10px;background:${isUrg?'#fff1f1':'#fff9e8'};border-left:4px solid ${isUrg?'#d32f2f':'#f59e0b'};font-size:.9rem;line-height:1.55;white-space:pre-wrap">${_esc(obs || 'Sem observação')}</div>
+    <div style="margin-top:8px;font-size:.76rem;color:#757575">🕐 ${new Date(n.timestamp || Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  const btnP = document.getElementById('notifBtnPrimary');
+  if (btnP) btnP.textContent = '📋 Ver requisições';
+  document.getElementById('notifOverlay').classList.add('show');
+  tocarSom(isUrg ? 'urgente' : 'new-product');
+  animarSino();
+  try { navigator.vibrate && navigator.vibrate(isUrg ? [400,150,400,150,700] : [200,100,200]); } catch(e) {}
+  addNotifLocal({tipo: isUrg ? 'urgente' : 'new-product', titulo, corpo: (isUrg?'🚨 <strong>URGENTE</strong>':'💡 <strong>SUGESTÃO</strong>') + ` — <strong>${_esc(n.setor||'')}</strong> (${_esc(n.requisitante||'')})<br><em>“${_esc(obs)}”</em>`, ts: n.timestamp || Date.now()});
+}
+
+function escutarNotificacoesMaster() {
+  if (!db || !isMaster) return;
+  _notifMasterVistas = new Set();
+  _notifMasterIniciado = false;
+  db.ref('notificacoesMaster').orderByChild('timestamp').limitToLast(30).on('value', snap => {
+    const data = snap.val() || {};
+    const entries = Object.entries(data).sort((a,b) => (a[1].timestamp||0) - (b[1].timestamp||0));
+    if (!_notifMasterIniciado) {
+      entries.forEach(([id]) => _notifMasterVistas.add(id));
+      _notifMasterIniciado = true;
+      return;
+    }
+    entries.forEach(([id, n]) => {
+      if (_notifMasterVistas.has(id)) return;
+      _notifMasterVistas.add(id);
+      notificarSolicitacaoMaster(n);
+    });
+  });
+}
+
+function renderSolBadge(req) {
+  const tp = req?.tipoSolicitacao || 'normal';
+  if (tp === 'urgente') return '<span class="sol-tag urgente">🚨 URGENTE</span>';
+  if (tp === 'sugestao') return '<span class="sol-tag sugestao">💡 SUGESTÃO</span>';
+  return '';
+}
+function renderSolBox(req) {
+  const tp = req?.tipoSolicitacao || 'normal';
+  const obs = (req?.observacao || '').trim();
+  if (tp === 'normal' && !obs) return '';
+  const cls = tp === 'urgente' ? 'urgente' : tp === 'sugestao' ? 'sugestao' : '';
+  const titulo = tp === 'urgente' ? '🚨 URGENTE — acabou/acabando no setor' : tp === 'sugestao' ? '💡 SUGESTÃO DE PRODUTO' : '📝 Observação';
+  return `<div class="sol-box ${cls}"><div class="sol-title">${titulo}</div><div class="sol-text">${_esc(obs || 'Sem observação')}</div></div>`;
 }
 
 function fecharNotif() {
@@ -2354,6 +2775,7 @@ const TRACK_NOTIFY_MSG = {
   finalizado:         '✅ Sua requisição foi <strong>FINALIZADA</strong>! Aguardando confirmação de retirada.',
   aguardando_retirada:'🔔 <strong>PRONTO PARA RETIRAR!</strong> Dirija-se ao almoxarifado.',
   retirado:           '🏁 Requisição <strong>RETIRADA</strong> com sucesso!',
+  conferido:          '✅ Requisição <strong>CONCLUÍDA</strong> com sucesso!',
   // legacy
   lida:'👁️ Sua requisição foi <strong>VISUALIZADA</strong> por Elton!',
   pronto:'🔔 <strong>PRONTO PARA RETIRAR!</strong> Dirija-se ao almoxarifado.',
@@ -2414,13 +2836,17 @@ function renderMasterReqs() {
     const totalItens = Object.keys(req.itens||{}).length + (req.extras||[]).length;
     const subCount = req.subSetores ? Object.keys(req.subSetores).length : 0;
 
-    const ts = normalizeTrackStatus(req.trackStatus || 'recebido');
-    const trackBar = renderTrackBar(id, ts, true);
-    return `<div class="req-card ${status}" id="reqcard_${id}">
+    const ts = normalizeTrackStatusForReq(req);
+    const trackBar = renderTrackBar(id, ts, true, req.setor);
+    const solCls = req.tipoSolicitacao === 'urgente' ? 'is-urgente' : req.tipoSolicitacao === 'sugestao' ? 'is-sugestao' : '';
+    const solBadge = renderSolBadge(req);
+    const obsPreview = (req.observacao || '').trim();
+    return `<div class="req-card ${status} ${solCls}" id="reqcard_${id}">
       <div class="req-card-header" onclick="toggleReqCard('${id}')">
         <div>
-          <div class="req-card-title">📦 ${_esc(_setorLabel(req))} <span style="font-size:.75rem;background:#e8eaf6;color:#1a237e;border-radius:8px;padding:2px 8px">${req.requisitante}</span></div>
+          <div class="req-card-title">📦 ${_esc(_setorLabel(req))} <span style="font-size:.75rem;background:#e8eaf6;color:#1a237e;border-radius:8px;padding:2px 8px">${_esc(req.requisitante||'')}</span> ${solBadge}</div>
           <div class="req-card-meta">📅 ${hora} · ${totalItens} item${totalItens !== 1 ? 's' : ''}${subCount?` · 🧩 ${subCount} sub-setor${subCount!==1?'es':''}`:''}${req.protocolo?' · protocolo '+_esc(req.protocolo):''}${req.conferencia && req.conferencia.concluida ? ' · 🔍 Conferido por '+_esc(req.conferencia.por||'—') : ''}</div>
+          ${solBadge && obsPreview ? `<div class="req-card-meta" style="color:${req.tipoSolicitacao==='urgente'?'#b71c1c':'#8a5a00'};font-weight:700;margin-top:3px">${req.tipoSolicitacao==='urgente'?'🚨':'💡'} ${_esc(obsPreview)}</div>` : ''}
         </div>
         <div class="req-card-badge ${badgeClass}">${badgeTxt}</div>
       </div>
@@ -2525,19 +2951,21 @@ function renderReqBody(id, req) {
   if (!html) html = '<div class="empty" style="padding:20px"><p>Sem itens</p></div>';
 
   const status = calcStatusGeral(req);
-  const curTrack = normalizeTrackStatus(req.trackStatus || 'recebido');
-  const curIdx = MASTER_TRACK_STEPS.indexOf(curTrack);
-  const proxStep = MASTER_TRACK_STEPS[curIdx + 1];
+  const curTrack = normalizeTrackStatusForReq(req);
+  const stepsMasterReq = getMasterTrackSteps(req.setor);
+  const curIdx = stepsMasterReq.indexOf(curTrack);
+  const proxStep = stepsMasterReq[curIdx + 1];
+  const isLimpezaReq = req.setor === 'LIMPEZA';
   const TRACK_LABELS_BTN = {
     visualizado:         '👁️ Marcar VISUALIZADO',
     separacao:           '📦 Em SEPARAÇÃO',
-    finalizado:          '✅ Marcar FINALIZADO',
+    finalizado:          isLimpezaReq ? '✅ Finalizar e concluir' : '✅ Marcar FINALIZADO',
     aguardando_retirada: '🔔 AGUARDANDO RETIRADA',
     retirado:            '🏁 Marcar RETIRADO'
   };
-  const trackBtnHtml = proxStep ? `<button class="btn btn-accent" onclick="updateTrackStatus('${id}','${proxStep}')" style="font-size:.8rem">${TRACK_LABELS_BTN[proxStep]||proxStep}</button>` : (curTrack==='conferido' ? `<span style="font-size:.8rem;color:#1565c0;font-weight:700">🔍 Requisição CONFERIDA pelo setor!</span>` : `<span style="font-size:.8rem;color:#2e7d32;font-weight:700">🏁 Requisição RETIRADA!</span>`);
+  const trackBtnHtml = proxStep ? `<button class="btn btn-accent" onclick="updateTrackStatus('${id}','${proxStep}')" style="font-size:.8rem">${TRACK_LABELS_BTN[proxStep]||proxStep}</button>` : (curTrack==='conferido' ? `<span style="font-size:.8rem;color:#1565c0;font-weight:700">${isLimpezaReq?'✅ Requisição CONCLUÍDA!':'🔍 Requisição CONFERIDA pelo setor!'}</span>` : `<span style="font-size:.8rem;color:#2e7d32;font-weight:700">🏁 Requisição RETIRADA!</span>`);
 
-  return html + `<div class="req-actions">
+  return renderSolBox(req) + html + `<div class="req-actions">
     ${trackBtnHtml}
     ${status !== 'atendido' ? `<button class="btn btn-success" onclick="marcarTudoAtendido('${id}')">✅ Tudo Atendido</button>` : ''}
     <button class="btn btn-warning" onclick="editarRequisicao('${id}')" style="font-size:.8rem">✏️ Editar</button>
@@ -2885,9 +3313,22 @@ function enviarRequisicao() {
   const itensFiltrados = {};
   Object.entries(reqS.itens).forEach(([k,v]) => { if (v > 0) itensFiltrados[k] = v; });
 
+  const tipoEl = document.getElementById('fTipoSolicitacao');
+  const obsEl = document.getElementById('fObsSolicitacao');
+  const tipoSolicitacao = (tipoEl ? tipoEl.value : (reqS.tipoSolicitacao || 'normal')) || 'normal';
+  const observacao = ((obsEl ? obsEl.value : (reqS.observacao || '')) || '').trim();
+  if ((tipoSolicitacao === 'urgente' || tipoSolicitacao === 'sugestao') && !observacao) {
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
+    toast(tipoSolicitacao === 'urgente' ? '🚨 Descreva o que está acabando no setor na observação' : '💡 Descreva a sugestão de produto na observação', 3500, 'error');
+    return;
+  }
+
   const subs = getSubSetores(setor);
   const subSetor = document.getElementById('fReqSubSetor')?.value || localState.req?.[setor]?.subSetor || '';
   if (subs.length && !subSetor) {
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
     toast('⚠️ Selecione o sub-setor da Cozinha antes de enviar');
     return;
   }
@@ -2902,6 +3343,8 @@ function enviarRequisicao() {
     itens: itensFiltrados,
     unidades: reqS.unidades || {},
     extras: (reqS.extras || []).filter(ex => (ex.qty||0) > 0),
+    tipoSolicitacao,
+    observacao,
 
     status: 'pendente',
     baixas: {},
@@ -2933,12 +3376,31 @@ function enviarRequisicao() {
       toast('🚀 Requisição enviada para Elton! Os itens ficam aqui até você iniciar uma nova requisição.', 4400, 'success');
     }
   };
+  const montarNotifMaster = (reqId) => ({
+    tipo: tipoSolicitacao,
+    setor: subSetor ? (setor + ' · ' + subSetor) : setor,
+    requisitante: payload.requisitante,
+    observacao,
+    reqId: reqId || null,
+    timestamp: Date.now()
+  });
+  const enviarNotifMaster = (reqId) => {
+    if (tipoSolicitacao !== 'urgente' && tipoSolicitacao !== 'sugestao') return;
+    const n = montarNotifMaster(reqId);
+    if (podeEnviar()) db.ref('notificacoesMaster').push(n).catch(()=>{});
+    else enfileirarOperacao('notificacoesMaster', n);
+  };
   if (podeEnviar()) {
     db.ref('requisicoes').push(payload)
-      .then(() => concluir(false))
-      .catch(() => { enfileirarOperacao('requisicoes', payload); concluir(true); });
+      .then(ref => { enviarNotifMaster(ref.key); concluir(false); })
+      .catch(() => {
+        enfileirarOperacao('requisicoes', payload);
+        if (tipoSolicitacao === 'urgente' || tipoSolicitacao === 'sugestao') enfileirarOperacao('notificacoesMaster', montarNotifMaster(null));
+        concluir(true);
+      });
   } else {
     enfileirarOperacao('requisicoes', payload);
+    if (tipoSolicitacao === 'urgente' || tipoSolicitacao === 'sugestao') enfileirarOperacao('notificacoesMaster', montarNotifMaster(null));
     concluir(true);
   }
 }
@@ -3045,14 +3507,33 @@ function normalizeTrackStatus(ts) {
   const MAP = {enviada:'recebido', lida:'visualizado', pronto:'aguardando_retirada', retirada:'retirado'};
   return MAP[ts] || ts || 'recebido';
 }
+// LIMPEZA não passa por confirmação de retirada/conferência: ao finalizar já fica concluída
+function getTrackSteps(setor) {
+  return setor === 'LIMPEZA'
+    ? ['recebido','visualizado','separacao','finalizado','conferido']
+    : TRACK_STEPS;
+}
+function getMasterTrackSteps(setor) {
+  return setor === 'LIMPEZA'
+    ? ['recebido','visualizado','separacao','finalizado']
+    : MASTER_TRACK_STEPS;
+}
+function normalizeTrackStatusForReq(req, ts) {
+  const raw = ts !== undefined ? ts : (req ? req.trackStatus : 'recebido');
+  const norm = normalizeTrackStatus(raw);
+  if (req && req.setor === 'LIMPEZA' && ['finalizado','aguardando_retirada','retirado'].includes(norm)) return 'conferido';
+  return norm;
+}
 
-function renderTrackBar(id, curStatus, isMasterView) {
-  const norm = normalizeTrackStatus(curStatus);
-  const curIdx = TRACK_STEPS.indexOf(norm);
+function renderTrackBar(id, curStatus, isMasterView, setor) {
+  let norm = normalizeTrackStatus(curStatus);
+  if (setor === 'LIMPEZA' && ['finalizado','aguardando_retirada','retirado'].includes(norm)) norm = 'conferido';
+  const steps = getTrackSteps(setor);
+  const curIdx = steps.indexOf(norm);
   // Em RETIRADO a linha já vai até o fim (verde); em CONFERIDO fica azul
   const linhaCompleta = (norm === 'retirado' || norm === 'conferido');
   let html = '<div class="track-bar'+(norm==='conferido'?' concluido':'')+'">';
-  TRACK_STEPS.forEach((step, i) => {
+  steps.forEach((step, i) => {
     const done = i < curIdx;
     const current = i === curIdx;
     const dotClass = done ? 'done' : (current ? 'current' : '');
@@ -3070,14 +3551,21 @@ function renderTrackBar(id, curStatus, isMasterView) {
 function updateTrackStatus(reqId, novoStatus) {
   if (!isMaster) { toast('⛔ Somente Elton pode alterar o status!', 2500, 'error'); return; }
   const req = reqsSnapshot[reqId]; if (!req) return;
+  let autoConcluiuLimpeza = false;
+  if (req.setor === 'LIMPEZA' && ['finalizado','aguardando_retirada','retirado'].includes(novoStatus)) {
+    novoStatus = 'conferido';
+    autoConcluiuLimpeza = true;
+  }
   const entry = {status: novoStatus, ts: Date.now(), por: usuarioAtual};
   const novHist = [...(req.trackHistory || [{status: req.trackStatus||'recebido', ts: req.timestamp||Date.now(), por:'sistema'}]), entry];
   const updates = {};
   updates[`requisicoes/${reqId}/trackStatus`] = novoStatus;
   updates[`requisicoes/${reqId}/trackHistory`] = novHist;
   // 🔍 Ao marcar RETIRADO (ou aguardando retirada), passa a exigir a CONFERÊNCIA do setor
-  const exigeConf = (novoStatus === 'aguardando_retirada' || novoStatus === 'retirado');
+  // (exceto LIMPEZA, que finaliza/conclui automaticamente sem confirmação de retirada)
+  const exigeConf = !autoConcluiuLimpeza && (novoStatus === 'aguardando_retirada' || novoStatus === 'retirado');
   if (exigeConf) updates[`requisicoes/${reqId}/conferenciaPendente`] = true;
+  if (autoConcluiuLimpeza) updates[`requisicoes/${reqId}/conferenciaPendente`] = false;
   if (db && !podeEnviar()) {
     reqsSnapshot[reqId].trackStatus = novoStatus;
     reqsSnapshot[reqId].trackHistory = novHist;
@@ -3090,15 +3578,17 @@ function updateTrackStatus(reqId, novoStatus) {
     toast('📴 Status guardado offline: ' + (TRACK_LABELS[novoStatus]||novoStatus), 3000, 'info');
     return;
   }
+  const _msgOkTrack = autoConcluiuLimpeza ? '✅ LIMPEZA finalizada e concluída automaticamente!' : ('✅ Status: ' + (TRACK_LABELS[novoStatus]||novoStatus) + '!');
   if (db) {
-    db.ref().update(updates).then(() => toast('✅ Status: ' + (TRACK_LABELS[novoStatus]||novoStatus) + '!', 2500, 'success'));
+    db.ref().update(updates).then(() => toast(_msgOkTrack, 2500, 'success'));
   } else {
     reqsSnapshot[reqId].trackStatus = novoStatus;
     reqsSnapshot[reqId].trackHistory = novHist;
     if (exigeConf) reqsSnapshot[reqId].conferenciaPendente = true;
+    if (autoConcluiuLimpeza) reqsSnapshot[reqId].conferenciaPendente = false;
     salvarLocalState();
     renderMasterReqs();
-    toast('✅ Status: ' + (TRACK_LABELS[novoStatus]||novoStatus) + '!', 2500, 'success');
+    toast(_msgOkTrack, 2500, 'success');
   }
 }
 
@@ -3136,7 +3626,7 @@ function escutarExclusoes() {
 // FUNC: VER STATUS DAS PRÓPRIAS REQUISIÇÕES
 // ================================================================
 function renderProgressBar(id, ts, req) {
-  const steps = TRACK_STEPS;
+  const steps = getTrackSteps(req?.setor);
   const curIdx = steps.indexOf(ts);
   // Em RETIRADO a linha já vai até o fim (verde); em CONFERIDO fica até o fim em azul
   let pct = steps.length <= 1 ? 0 : Math.round((curIdx / (steps.length - 1)) * 100);
@@ -3197,7 +3687,7 @@ function renderFuncReqStatus() {
   const todasSetor = _reqsEspelhoSetor(setorUsuario);
 
   // Requisições RETIRADAS somem da tela ativa (ficam só no histórico recolhível)
-  const _fim = (r) => ['retirado','conferido'].includes(normalizeTrackStatus(r.trackStatus||'recebido'));
+  const _fim = (r) => ['retirado','conferido'].includes(normalizeTrackStatusForReq(r));
   const minhasReqs = todasSetor.filter(([,r]) => !_fim(r));
   const minhasConcluidas = todasSetor.filter(([,r]) => _fim(r));
 
@@ -3210,7 +3700,7 @@ function renderFuncReqStatus() {
   }
 
   // Badge: requisições prontas para retirada
-  const prontos = minhasReqs.filter(([,r]) => ['aguardando_retirada','pronto'].includes(normalizeTrackStatus(r.trackStatus||'recebido')));
+  const prontos = minhasReqs.filter(([,r]) => r.setor !== 'LIMPEZA' && ['aguardando_retirada','pronto'].includes(normalizeTrackStatus(r.trackStatus||'recebido')));
   const badge = document.getElementById('badge-func-status');
   if (badge) {
     badge.style.display = prontos.length > 0 ? 'flex' : 'none';
@@ -3234,11 +3724,14 @@ function renderFuncReqStatus() {
   const myBadge = `<div class="my-reqs-badge">🏢 Espelho do setor ${_esc(setorUsuario||'')} — ${minhasReqs.length} requisição(ões) em andamento · visível a todos os operadores</div>`;
 
   area.innerHTML = _confBanner + myBadge + minhasReqs.map(([id, req]) => {
-    const ts = normalizeTrackStatus(req.trackStatus || 'recebido');
+    const ts = normalizeTrackStatusForReq(req);
     const hora = req.timestamp ? new Date(req.timestamp).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
     const pillClass = 'pill-'+ts;
     const pillTxt = (TRACK_ICONS[ts]||'📥') + ' ' + (TRACK_LABELS[ts]||ts);
     const totalItens = Object.keys(req.itens||{}).length + (req.extras||[]).length;
+    const solCls = req.tipoSolicitacao === 'urgente' ? 'is-urgente' : req.tipoSolicitacao === 'sugestao' ? 'is-sugestao' : '';
+    const solBadge = renderSolBadge(req);
+    const obsPreview = (req.observacao || '').trim();
     const isMinha = req.multiSub
       ? Object.values(req.subSetores||{}).some(s => normalizarNome(s.requisitante||'') === normalizarNome(usuarioAtual||''))
       : normalizarNome(req.requisitante)===normalizarNome(usuarioAtual);
@@ -3266,16 +3759,18 @@ function renderFuncReqStatus() {
       </div>`;
     });
 
-    return `<div class="func-sent-card s-${ts}">
+    return `<div class="func-sent-card s-${ts} ${solCls}">
       <div class="sent-hdr" onclick="toggleFuncSentCard('${id}')">
         <div>
-          <div style="font-weight:700;font-size:.92rem">📦 ${_esc(_setorLabel(req))} · 👤 ${_esc(req.requisitante||'—')}${isMinha?' <span style="color:#2e7d32;font-size:.72rem">(você)</span>':''}</div>
+          <div style="font-weight:700;font-size:.92rem">📦 ${_esc(_setorLabel(req))} · 👤 ${_esc(req.requisitante||'—')}${isMinha?' <span style="color:#2e7d32;font-size:.72rem">(você)</span>':''} ${solBadge}</div>
           <div style="font-size:.73rem;color:var(--muted)">📅 ${hora} · ${totalItens} item${totalItens!==1?'s':''}</div>
+          ${solBadge && obsPreview ? `<div style="font-size:.73rem;color:${req.tipoSolicitacao==='urgente'?'#b71c1c':'#8a5a00'};font-weight:700;margin-top:2px">${req.tipoSolicitacao==='urgente'?'🚨':'💡'} ${_esc(obsPreview)}</div>` : ''}
         </div>
         <span class="sent-status-pill ${pillClass}">${pillTxt}</span>
       </div>
       ${renderProgressBar(id, ts, req)}
       <div class="sent-items-detail" id="fsentbody_${id}">
+        ${renderSolBox(req)}
         ${detailHtml||'<p style="color:var(--muted);font-size:.82rem;padding:8px 0">Sem detalhe disponível.</p>'}
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3298,7 +3793,7 @@ function _renderFuncConcluidasHtml(concluidas) {
     return `<div style="padding:9px 12px;border-bottom:1px solid #f0f0f0;font-size:.82rem">
       <div style="display:flex;justify-content:space-between;gap:8px">
         <span>🏁 ${req.setor} · ${hora} · ${totalItens} item${totalItens!==1?'s':''}</span>
-        <span style="color:${normalizeTrackStatus(req.trackStatus||'')==='conferido'?'#1565c0':'#2e7d32'};font-weight:700">${normalizeTrackStatus(req.trackStatus||'')==='conferido'?'🔍 Conferido':'🏁 Retirado'}</span>
+        <span style="color:${normalizeTrackStatusForReq(req)==='conferido'?'#1565c0':'#2e7d32'};font-weight:700">${normalizeTrackStatusForReq(req)==='conferido'?(req.setor==='LIMPEZA'?'✅ Concluído':'🔍 Conferido'):'🏁 Retirado'}</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
         <button class="btn btn-secondary" style="font-size:.72rem;padding:6px 10px" onclick="gerarEspelhoRequisicao('${id}')">📄 Espelho</button>
@@ -3325,8 +3820,8 @@ let _reqIdAcrescentando = null;
 function fAddItemSentModal(reqId) {
   const req = reqsSnapshot[reqId];
   if (!req) return;
-  const ts = normalizeTrackStatus(req.trackStatus || 'recebido');
-  if (ts === 'retirado') { toast('⛔ Este pedido já foi retirado e não pode mais ser alterado.', 3000, 'error'); return; }
+  const ts = normalizeTrackStatusForReq(req);
+  if (ts === 'retirado' || ts === 'conferido') { toast('⛔ Este pedido já foi retirado e não pode mais ser alterado.', 3000, 'error'); return; }
   _reqIdAcrescentando = reqId;
   document.getElementById('sentItemCod').value = '';
   document.getElementById('sentItemNome').value = '';
@@ -3339,8 +3834,8 @@ function confirmAddItemSent() {
   if (!reqId) return;
   const req = reqsSnapshot[reqId];
   if (!req) { toast('Pedido não encontrado'); return; }
-  const ts = normalizeTrackStatus(req.trackStatus || 'recebido');
-  if (ts === 'retirado') { toast('⛔ Este pedido já foi retirado e não pode mais ser alterado.', 3000, 'error'); closeModal('modalAddItemSent'); return; }
+  const ts = normalizeTrackStatusForReq(req);
+  if (ts === 'retirado' || ts === 'conferido') { toast('⛔ Este pedido já foi retirado e não pode mais ser alterado.', 3000, 'error'); closeModal('modalAddItemSent'); return; }
 
   const cod = (document.getElementById('sentItemCod').value || '').trim();
   const nome = (document.getElementById('sentItemNome').value || '').trim();
@@ -4170,8 +4665,10 @@ function salvarLocalState() { saveLocalState(); }
 
 function ensureReq(setor) {
   if (!localState.req) localState.req = {};
-  if (!localState.req[setor]) localState.req[setor] = {nome:'', itens:{}, extras:[], unidades:{}};
+  if (!localState.req[setor]) localState.req[setor] = {nome:'', itens:{}, extras:[], unidades:{}, tipoSolicitacao:'normal', observacao:''};
   if (!localState.req[setor].unidades) localState.req[setor].unidades = {};
+  if (!localState.req[setor].tipoSolicitacao) localState.req[setor].tipoSolicitacao = 'normal';
+  if (localState.req[setor].observacao === undefined) localState.req[setor].observacao = '';
 }
 function ensureContagem(setor) {
   if (!localState.contagem) localState.contagem = {};
@@ -4370,7 +4867,9 @@ function _aplicarValorContagem(modo, setor, kind, key, val){
 const KIT_SETOR = 'COZINHA';
 function isKitSetor(setor){ return setor === KIT_SETOR && getSubSetores(KIT_SETOR).length > 0; }
 function ensureKit(){
-  if (!localState.kit) localState.kit = {ativo:false, subAtual:'', subs:{}, enviadaEm:0, enviadaOffline:false, protocolo:''};
+  if (!localState.kit) localState.kit = {ativo:false, subAtual:'', subs:{}, enviadaEm:0, enviadaOffline:false, protocolo:'', tipoSolicitacao:'normal', observacao:''};
+  if (!localState.kit.tipoSolicitacao) localState.kit.tipoSolicitacao = 'normal';
+  if (localState.kit.observacao === undefined) localState.kit.observacao = '';
   return localState.kit;
 }
 function kitAtivo(setor){ const k = ensureKit(); return isKitSetor(setor) && !!k.ativo; }
@@ -4538,6 +5037,10 @@ function kitPayload(){
     exs.forEach(({sub: _s, ...rest}) => extras.push({ ...rest, sub }));
     subSetores[sub] = { requisitante: (s.nome||'').trim(), itens: it, unidades: un, extras: exs.map(({sub: _s, ...rest}) => rest) };
   });
+  const tipoEl = document.getElementById('fTipoSolicitacao');
+  const obsEl = document.getElementById('fObsSolicitacao');
+  const tipoSolicitacao = (tipoEl ? tipoEl.value : (k.tipoSolicitacao || 'normal')) || 'normal';
+  const observacao = ((obsEl ? obsEl.value : (k.observacao || '')) || '').trim();
   const payload = {
     setor: KIT_SETOR,
     multiSub: true,
@@ -4548,6 +5051,8 @@ function kitPayload(){
     data: now.toLocaleDateString('pt-BR'),
     hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
     itens, unidades, extras,
+    tipoSolicitacao,
+    observacao,
     status: 'pendente',
     baixas: {},
     trackStatus: 'recebido',
@@ -4583,6 +5088,10 @@ function kitConfirmarEnvio(){
   }
   const { payload, subsUsados } = kitPayload();
   if (!Object.keys(payload.itens).length) { toast('⚠️ Adicione pelo menos um item antes de enviar'); return; }
+  if ((payload.tipoSolicitacao === 'urgente' || payload.tipoSolicitacao === 'sugestao') && !payload.observacao) {
+    toast(payload.tipoSolicitacao === 'urgente' ? '🚨 Descreva o que está acabando no setor na observação' : '💡 Descreva a sugestão de produto na observação', 3500, 'error');
+    return;
+  }
   payload.protocolo = 'CZ-' + new Date().toISOString().slice(2,10).replace(/-/g,'') + '-' + String(Date.now()).slice(-4);
   const btn = document.getElementById('kitBtnEnviar');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
@@ -4599,12 +5108,29 @@ function kitConfirmarEnvio(){
       ? '📴 Offline: requisição única da COZINHA guardada. Protocolo ' + payload.protocolo
       : '🚀 Requisição ÚNICA da COZINHA enviada para Elton! (' + subsUsados.length + ' sub-setores · protocolo ' + payload.protocolo + ')', 5200, 'success');
   };
+  const _tipoK = payload.tipoSolicitacao || 'normal';
+  const montarNotifMasterK = (reqId) => ({
+    tipo: _tipoK,
+    setor: payload.subSetor ? (KIT_SETOR + ' · ' + payload.subSetor) : KIT_SETOR,
+    requisitante: payload.requisitante,
+    observacao: payload.observacao || '',
+    reqId: reqId || null,
+    timestamp: Date.now()
+  });
   if (podeEnviar()) {
     db.ref('requisicoes').push(payload)
-      .then(() => concluir(false))
-      .catch(() => { enfileirarOperacao('requisicoes', payload); concluir(true); });
+      .then(ref => {
+        if (_tipoK === 'urgente' || _tipoK === 'sugestao') db.ref('notificacoesMaster').push(montarNotifMasterK(ref.key)).catch(()=>{});
+        concluir(false);
+      })
+      .catch(() => {
+        enfileirarOperacao('requisicoes', payload);
+        if (_tipoK === 'urgente' || _tipoK === 'sugestao') enfileirarOperacao('notificacoesMaster', montarNotifMasterK(null));
+        concluir(true);
+      });
   } else {
     enfileirarOperacao('requisicoes', payload);
+    if (_tipoK === 'urgente' || _tipoK === 'sugestao') enfileirarOperacao('notificacoesMaster', montarNotifMasterK(null));
     concluir(true);
   }
 }
@@ -4642,6 +5168,11 @@ function loadFuncSetor(setor) {
     } else { wrap.style.display = 'none'; selSub.value = ''; }
   }
   document.getElementById('fReqNome').value = localState.req[setor].nome || usuarioAtual || '';
+  const _srcObs = kitAtivo(setor) ? ensureKit() : localState.req[setor];
+  const tipoEl = document.getElementById('fTipoSolicitacao');
+  const obsEl = document.getElementById('fObsSolicitacao');
+  if (tipoEl) tipoEl.value = _srcObs.tipoSolicitacao || 'normal';
+  if (obsEl) obsEl.value = _srcObs.observacao || '';
   document.getElementById('fReqActionBar').style.display = 'flex';
   document.getElementById('btnEnviarReq').style.display = 'flex';
   renderFuncReqItems(setor);
@@ -4889,6 +5420,16 @@ function saveFuncHeader() {
   const setor = document.getElementById('fSetorSelect')?.value; if (!setor) return;
   ensureReq(setor);
   localState.req[setor].nome = document.getElementById('fReqNome').value;
+  const tipoEl = document.getElementById('fTipoSolicitacao');
+  const obsEl = document.getElementById('fObsSolicitacao');
+  const tipoVal = tipoEl ? (tipoEl.value || 'normal') : 'normal';
+  const obsVal = obsEl ? (obsEl.value || '') : '';
+  if (kitAtivo(setor)) {
+    const k = ensureKit(); k.tipoSolicitacao = tipoVal; k.observacao = obsVal;
+  } else {
+    localState.req[setor].tipoSolicitacao = tipoVal;
+    localState.req[setor].observacao = obsVal;
+  }
   saveLocalState();
 }
 
@@ -4934,8 +5475,10 @@ function fLimparRequisicao() {
     return;
   }
   if (!confirm('Limpar toda a requisição do setor ' + setor + '?')) return;
-  localState.req[setor] = {nome: localState.req[setor]?.nome||'', itens:{}, extras:[], unidades:{}, subSetor: localState.req[setor]?.subSetor||''};
+  localState.req[setor] = {nome: localState.req[setor]?.nome||'', itens:{}, extras:[], unidades:{}, subSetor: localState.req[setor]?.subSetor||'', tipoSolicitacao:'normal', observacao:''};
   saveLocalState();
+  const _tipoEl = document.getElementById('fTipoSolicitacao'); if (_tipoEl) _tipoEl.value = 'normal';
+  const _obsEl = document.getElementById('fObsSolicitacao'); if (_obsEl) _obsEl.value = '';
   renderFuncReqItems(setor);
   atualizarBloqueioRequisicao();
   toast('🗑️ Requisição limpa');
@@ -4959,8 +5502,10 @@ function fNovaRequisicao() {
     return;
   }
   if (!confirm('Iniciar uma NOVA requisição? O espelho atual será limpo.')) return;
-  localState.req[setor] = {nome: localState.req[setor]?.nome||usuarioAtual||'', itens:{}, extras:[], unidades:{}, subSetor: localState.req[setor]?.subSetor||''};
+  localState.req[setor] = {nome: localState.req[setor]?.nome||usuarioAtual||'', itens:{}, extras:[], unidades:{}, subSetor: localState.req[setor]?.subSetor||'', tipoSolicitacao:'normal', observacao:''};
   saveLocalState();
+  const _tipoEl = document.getElementById('fTipoSolicitacao'); if (_tipoEl) _tipoEl.value = 'normal';
+  const _obsEl = document.getElementById('fObsSolicitacao'); if (_obsEl) _obsEl.value = '';
   renderFuncReqItems(setor);
   atualizarBloqueioRequisicao();
   toast('🆕 Nova requisição iniciada!');
@@ -5263,8 +5808,11 @@ function gerarPDFRequisicao() {
     if((ex.qty||0)<=0)return;
     rows+=`<tr><td>${ex.cod||'--'}</td><td>${ex.nome} <small style="color:#666">(extra)</small></td><td style="text-align:center;font-weight:700">${ex.qty||1}</td><td style="text-align:center;font-weight:800;color:#1a237e">${ex.un||'UN'}</td></tr>`;
   });
+  const tipoPdf = s.tipoSolicitacao || 'normal';
+  const obsPdf = (s.observacao || '').trim();
+  const solPdf = (tipoPdf === 'urgente' || tipoPdf === 'sugestao' || obsPdf) ? `<div class="info" style="margin-top:8px;padding:10px 12px;border-radius:8px;border-left:4px solid ${tipoPdf==='urgente'?'#c62828':'#f59e0b'};background:${tipoPdf==='urgente'?'#fff1f1':'#fff9e8'}"><b>${tipoPdf==='urgente'?'🚨 URGENTE — acabou/acabando no setor':tipoPdf==='sugestao'?'💡 SUGESTÃO DE PRODUTO':'📝 Observação'}:</b> ${_esc(obsPdf||'—')}</div>` : '';
   const w=window.open('','_blank');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Requisição ${setor}</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}.info{font-size:.85rem;margin:10px 0}table{width:100%;border-collapse:collapse;margin-top:14px}th{background:#1a237e;color:#fff;padding:9px;text-align:left;font-size:.85rem}td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:.85rem}tr:nth-child(even){background:#f5f5f5}.un-kg{color:#2e7d32;font-weight:800}.un-un{color:#1a237e;font-weight:800}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:10px;font-size:.78rem;color:#666}</style></head><body><h2>📋 REQUISIÇÃO — ${setor}</h2><div class="info"><b>Requisitante:</b> ${s.nome||'—'} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h}</div><table><thead><tr><th>Código</th><th>Item</th><th>Qtd</th><th>Un</th></tr></thead><tbody>${rows}</tbody></table><div class="footer">Gerado em ${d} às ${h} — REQUISIÇÃO ELTON SYNC</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Requisição ${setor}</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}.info{font-size:.85rem;margin:10px 0}table{width:100%;border-collapse:collapse;margin-top:14px}th{background:#1a237e;color:#fff;padding:9px;text-align:left;font-size:.85rem}td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:.85rem}tr:nth-child(even){background:#f5f5f5}.un-kg{color:#2e7d32;font-weight:800}.un-un{color:#1a237e;font-weight:800}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:10px;font-size:.78rem;color:#666}</style></head><body><h2>📋 REQUISIÇÃO — ${setor}</h2><div class="info"><b>Requisitante:</b> ${s.nome||'—'} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h}</div>${solPdf}<table><thead><tr><th>Código</th><th>Item</th><th>Qtd</th><th>Un</th></tr></thead><tbody>${rows}</tbody></table><div class="footer">Gerado em ${d} às ${h} — REQUISIÇÃO ELTON SYNC</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
 
@@ -5292,8 +5840,11 @@ function gerarPDFRequisicaoKit(){
     corpo += `<h3 style="margin:18px 0 6px;color:#283593;border-bottom:2px solid #3949ab;padding-bottom:4px">🧩 ${sub} — Requisitante: ${s.nome||'—'}</h3>
       <table><thead><tr><th>Código</th><th>Item</th><th>Qtd</th><th>Un</th></tr></thead><tbody>${rows}</tbody></table>`;
   });
+  const _tipoK = document.getElementById('fTipoSolicitacao')?.value || k.tipoSolicitacao || 'normal';
+  const _obsK = (document.getElementById('fObsSolicitacao')?.value ?? k.observacao ?? '').trim();
+  const solKitPdf = (_tipoK === 'urgente' || _tipoK === 'sugestao' || _obsK) ? `<div class="info" style="margin-top:8px;padding:10px 12px;border-radius:8px;border-left:4px solid ${_tipoK==='urgente'?'#c62828':'#f59e0b'};background:${_tipoK==='urgente'?'#fff1f1':'#fff9e8'}"><b>${_tipoK==='urgente'?'🚨 URGENTE — acabou/acabando no setor':_tipoK==='sugestao'?'💡 SUGESTÃO DE PRODUTO':'📝 Observação'}:</b> ${_esc(_obsK||'—')}</div>` : '';
   const w = window.open('','_blank');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Requisição COZINHA</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}.info{font-size:.85rem;margin:10px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#1a237e;color:#fff;padding:9px;text-align:left;font-size:.85rem}td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:.85rem}tr:nth-child(even){background:#f5f5f5}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:10px;font-size:.78rem;color:#666}</style></head><body><h2>📋 REQUISIÇÃO — COZINHA (sub-setores)</h2><div class="info"><b>Requisitantes:</b> ${kitRequisitantes()||'—'} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h}</div>${corpo}<div class="footer">Gerado em ${d} às ${h} — REQUISIÇÃO ELTON SYNC</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Requisição COZINHA</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}.info{font-size:.85rem;margin:10px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#1a237e;color:#fff;padding:9px;text-align:left;font-size:.85rem}td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:.85rem}tr:nth-child(even){background:#f5f5f5}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:10px;font-size:.78rem;color:#666}</style></head><body><h2>📋 REQUISIÇÃO — COZINHA (sub-setores)</h2><div class="info"><b>Requisitantes:</b> ${kitRequisitantes()||'—'} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h}</div>${solKitPdf}${corpo}<div class="footer">Gerado em ${d} às ${h} — REQUISIÇÃO ELTON SYNC</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
 
@@ -5324,8 +5875,11 @@ function gerarPDFBaixas(reqId) {
     }
     corpo += tbl('✓ Atendidos',at) + tbl('✗ Não Atendidos',na) + tbl('⏳ Pendentes',pend);
   });
+  const tipoReqPdf = req.tipoSolicitacao || 'normal';
+  const obsReqPdf = (req.observacao || '').trim();
+  const solReqPdf = (tipoReqPdf === 'urgente' || tipoReqPdf === 'sugestao' || obsReqPdf) ? `<div style="margin:10px 0;padding:10px 12px;border-radius:8px;border-left:4px solid ${tipoReqPdf==='urgente'?'#c62828':'#f59e0b'};background:${tipoReqPdf==='urgente'?'#fff1f1':'#fff9e8'};font-size:.85rem"><b>${tipoReqPdf==='urgente'?'🚨 URGENTE — acabou/acabando no setor':tipoReqPdf==='sugestao'?'💡 SUGESTÃO DE PRODUTO':'📝 Observação'}:</b> ${_esc(obsReqPdf||'—')}</div>` : '';
   const w=window.open('','_blank');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Baixas ${req.setor}</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}h3{margin:18px 0 6px;color:#333}table{width:100%;border-collapse:collapse;margin-bottom:14px}th{background:#1a237e;color:#fff;padding:8px;font-size:.8rem;text-align:left}td{padding:7px 8px;border-bottom:1px solid #e0e0e0;font-size:.8rem}tr:nth-child(even){background:#f5f5f5}</style></head><body><h2>✅ BAIXAS — ${_setorLabel(req)}</h2><p style="font-size:.85rem;margin:8px 0"><b>Requisitante(s):</b> ${_esc(req.requisitante||'—')} | <b>Data:</b> ${d} ${h}${req.protocolo?' | <b>Protocolo:</b> '+_esc(req.protocolo):''}</p>${corpo}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Baixas ${req.setor}</title><style>body{font-family:Arial,sans-serif;padding:20px}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}h3{margin:18px 0 6px;color:#333}table{width:100%;border-collapse:collapse;margin-bottom:14px}th{background:#1a237e;color:#fff;padding:8px;font-size:.8rem;text-align:left}td{padding:7px 8px;border-bottom:1px solid #e0e0e0;font-size:.8rem}tr:nth-child(even){background:#f5f5f5}</style></head><body><h2>✅ BAIXAS — ${_setorLabel(req)}</h2><p style="font-size:.85rem;margin:8px 0"><b>Requisitante(s):</b> ${_esc(req.requisitante||'—')} | <b>Data:</b> ${d} ${h}${req.protocolo?' | <b>Protocolo:</b> '+_esc(req.protocolo):''}</p>${solReqPdf}${corpo}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
 
@@ -5399,6 +5953,18 @@ ${obs ? _esc(obs) : ''}
 // ================================================================
 // NAVEGAÇÃO
 // ================================================================
+function toggleSidebar() {
+  const open = document.body.classList.toggle('sidebar-open');
+  const ov = document.getElementById('sidebarOverlay');
+  if (ov) ov.classList.toggle('show', open && window.innerWidth <= 900);
+}
+function closeSidebar() {
+  if (window.innerWidth <= 900) {
+    document.body.classList.remove('sidebar-open');
+    const ov = document.getElementById('sidebarOverlay');
+    if (ov) ov.classList.remove('show');
+  }
+}
 function showPage(id) {
   if (isLogistica && (id === 'master-config' || id === 'master-relatorios')) {
     toast('🚚 Seu acesso não inclui esta área.');
@@ -5418,6 +5984,8 @@ function showPage(id) {
   if (id === 'master-relatorios') renderRelatorios();
   if (id === 'master-devolucoes') renderMasterDevolucoes();
   if (id === 'func-devolucao') { if (isJersonName(usuarioAtual)) renderDevLista(); }
+  closeSidebar();
+  window.scrollTo({top:0, behavior:'smooth'});
 }
 
 // ================================================================
@@ -5613,7 +6181,12 @@ function escutarProdutosExtra() {
   db.ref('produtosExtra').on('value', snap => {
     const extra = snap.val() || {};
     Object.entries(extra).forEach(([setor, cats]) => {
-      if (Array.isArray(cats)) DATA[setor] = cats;
+      if (!Array.isArray(cats)) return;
+      // Ignora listas antigas salvas no Firebase para CONFEITARIA/REFEITORIO (mantém a nova lista dos TXT)
+      const dump = JSON.stringify(cats);
+      if (setor === 'CONFEITARIA' && !dump.includes('"CF0')) return;
+      if (setor === 'REFEITORIO' && !dump.includes('"RF0')) return;
+      DATA[setor] = cats;
     });
     // If currently viewing the produtos page, refresh
     const pg = document.getElementById('page-master-produtos');
@@ -6296,6 +6869,7 @@ function temConferenciaPendente(){
   return Object.entries(reqsSnapshot)
     .filter(([id,r]) =>
       r.setor===setorUsuario &&
+      r.setor!=='LIMPEZA' &&
       r.conferenciaPendente === true &&
       !(r.conferencia && r.conferencia.concluida)
     )
@@ -6467,11 +7041,15 @@ function gerarEspelhoRequisicao(reqId){
     return `<tr><td>${_esc(it.sub||'—')}</td><td>${_esc(it.cod)}</td><td>${_esc(it.nome)}${it.extra?' <small>(extra)</small>':''}</td><td style="text-align:center;font-weight:700">${it.qty}</td><td style="text-align:center">${_esc(it.un)}</td><td style="color:${cor};font-weight:700">${stTxt}${it.status==='nao_atendido'&&it.motivo?' — '+_esc(it.motivo):''}</td></tr>`;
   }).join('');
   const confInfo = (req.conferencia && req.conferencia.concluida) ? `<p style="font-size:.8rem;background:#e8f5e9;padding:8px 10px;border-radius:8px;color:#2e7d32"><b>Conferida por:</b> ${req.conferencia.por||'—'} em ${req.conferencia.ts?new Date(req.conferencia.ts).toLocaleString('pt-BR'):'—'}</p>` : '';
+  const tipoEsp = req.tipoSolicitacao || 'normal';
+  const obsEsp = (req.observacao || '').trim();
+  const solEsp = (tipoEsp === 'urgente' || tipoEsp === 'sugestao' || obsEsp) ? `<p style="font-size:.82rem;margin:8px 0;padding:9px 12px;border-radius:8px;border-left:4px solid ${tipoEsp==='urgente'?'#c62828':'#f59e0b'};background:${tipoEsp==='urgente'?'#fff1f1':'#fff9e8'}"><b>${tipoEsp==='urgente'?'🚨 URGENTE — acabou/acabando no setor':tipoEsp==='sugestao'?'💡 SUGESTÃO DE PRODUTO':'📝 Observação'}:</b> ${_esc(obsEsp||'—')}</p>` : '';
   const w = window.open('','_blank');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Espelho Requisição ${req.setor}</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#212121}h2{color:#1a237e;border-bottom:3px solid #1a237e;padding-bottom:8px}.info{font-size:.85rem;margin:10px 0}.resumo{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.resumo div{background:#e8eaf6;border-radius:8px;padding:8px 16px;text-align:center}.resumo b{display:block;font-size:1.4rem;color:#1a237e}.resumo span{font-size:.7rem;color:#666}table{width:100%;border-collapse:collapse;margin-top:14px}th{background:#1a237e;color:#fff;padding:9px;text-align:left;font-size:.82rem}td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:.82rem}tr:nth-child(even){background:#f5f5f5}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:10px;font-size:.75rem;color:#666}</style></head><body>
   <h2>🧾 ESPELHO DA REQUISIÇÃO — ${_setorLabel(req)}</h2>
   <div class="info"><b>Requisitante:</b> ${req.requisitante||'—'} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h} &nbsp;|&nbsp; <b>Situação:</b> ${TRACK_LABELS[st]||st}</div>
   ${confInfo}
+  ${solEsp}
   <div class="resumo">
     <div><b>${r.total}</b><span>Itens</span></div>
     <div><b style="color:#2e7d32">${r.atendidos}</b><span>Atendidos</span></div>
