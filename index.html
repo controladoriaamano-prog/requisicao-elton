@@ -1502,6 +1502,79 @@ body.tem-setor[data-setor="COZINHA"] .card .btn-primary::after{
 @media (prefers-reduced-motion:reduce){
   .page.active > .card,body.tem-setor::before,.login-bg .lb-spark,.btn-primary::after,.sync-badge,.login-box .login-amano-arc{animation:none!important}
 }
+
+/* ================================================================
+   ✨ v3.20 — CELEBRAÇÃO DE ETAPAS + PERFORMANCE + QUANTIDADE
+   ================================================================ */
+.celebra{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .2s ease}
+.celebra.on{opacity:1;pointer-events:auto}
+.celebra .cel-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:22px 30px 20px;border-radius:24px;background:linear-gradient(180deg,rgba(18,22,34,.96),rgba(8,10,16,.98));
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 26px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05) inset;
+  color:#fff;text-align:center;max-width:min(92vw,360px);animation:celPop .45s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes celPop{0%{opacity:0;transform:translateY(14px) scale(.86)}60%{opacity:1;transform:translateY(0) scale(1.03)}100%{transform:none}}
+.celebra .cel-ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.35),transparent 60%),linear-gradient(135deg,var(--cel-a,#10b981),var(--cel-b,#0d8f63));
+  box-shadow:0 10px 26px var(--cel-glow,rgba(16,185,129,.45)),0 0 0 6px rgba(255,255,255,.06);
+  animation:celIco .55s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes celIco{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.12) rotate(6deg)}100%{transform:none}}
+.celebra .cel-title{font-size:1.02rem;font-weight:900;letter-spacing:.2px}
+.celebra .cel-sub{font-size:.76rem;font-weight:600;color:rgba(255,255,255,.72);line-height:1.35}
+.celebra .cel-ring{position:absolute;top:26px;width:64px;height:64px;border-radius:50%;
+  border:2px solid var(--cel-a,#10b981);animation:celRing .8s ease-out .05s both;pointer-events:none}
+@keyframes celRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.celebra .cel-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.celebra .cel-conf i{position:absolute;top:50%;left:50%;width:8px;height:12px;border-radius:2px;opacity:0;
+  animation:celConf .95s cubic-bezier(.15,.7,.3,1) both}
+@keyframes celConf{0%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(.6)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(1)}}
+.celebra.mini .cel-card{padding:14px 20px 13px;border-radius:18px}
+.celebra.mini .cel-ico{width:46px;height:46px;font-size:1.3rem}
+.celebra.mini .cel-ring{top:18px;width:46px;height:46px}
+.celebra.mini .cel-title{font-size:.88rem}
+.celebra.mini .cel-sub{font-size:.68rem}
+
+/* quantidade no modal de adicionar item */
+.qty-modal-row{display:flex;align-items:center;gap:8px}
+.qty-modal-row input{flex:1;text-align:center}
+.qty-modal-row .qm-btn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--border);background:#f5f7fc;
+  font-size:1.25rem;font-weight:800;color:#1a237e;cursor:pointer;flex-shrink:0}
+.qty-modal-row .qm-btn:active{transform:scale(.94)}
+
+/* ---------- performance / fluidez ---------- */
+/* blur em todos os cards pesa muito no celular; troca por fundo sólido translúcido */
+body.tem-setor[data-setor="MASSARIA"] .card,
+body.tem-setor[data-setor="BAR"] .card,
+body.tem-setor[data-setor="CONFEITARIA"] .card,
+body.tem-setor[data-setor="COZINHA"] .card{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.42)!important;
+}
+/* fundo fixo é caro no mobile: rola junto e evita repaint por frame */
+@media (max-width:900px),(hover:none){
+  body.tem-setor[data-setor="MASSARIA"],
+  body.tem-setor[data-setor="BAR"],
+  body.tem-setor[data-setor="CONFEITARIA"],
+  body.tem-setor[data-setor="COZINHA"]{
+    background-attachment:scroll,scroll!important;
+    background-position:center top,center top!important;
+  }
+  body.tem-setor[data-setor="MASSARIA"]::before,
+  body.tem-setor[data-setor="BAR"]::before,
+  body.tem-setor[data-setor="CONFEITARIA"]::before,
+  body.tem-setor[data-setor="COZINHA"]::before{animation:none!important;opacity:.28}
+  .page.active > .card{animation-duration:.3s}
+  .card{will-change:auto}
+}
+/* evita animações em telas de baixo desempenho */
+@media (prefers-reduced-motion:reduce){
+  .celebra .cel-card,.celebra .cel-ico,.celebra .cel-ring,.celebra .cel-conf i{animation-duration:.01s!important}
+}
+/* navegação: páginas entram rápido e sem travar */
+.page.active{animation:pageIn .22s ease-out both}
+@keyframes pageIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -2377,7 +2450,14 @@ body.tem-setor[data-setor="COZINHA"] .card .btn-primary::after{
     <div class="modal-body">
       <div class="form-group" style="margin-bottom:12px"><label>Código</label><input type="text" id="newItemCod" placeholder="Ex: M99"></div>
       <div class="form-group" style="margin-bottom:12px"><label>Nome do Item</label><input type="text" id="newItemNome" placeholder="Nome do produto"></div>
-      <div class="form-group" style="margin-bottom:16px"><label>Categoria</label><input type="text" id="newItemCat" placeholder="Ex: MERCEARIA"></div>
+      <div class="form-group" style="margin-bottom:12px"><label>Categoria</label><input type="text" id="newItemCat" placeholder="Ex: MERCEARIA"></div>
+      <div class="form-group" style="margin-bottom:16px"><label>Quantidade</label>
+        <div class="qty-modal-row">
+          <button type="button" class="qm-btn" onclick="newItemQtyStep(-1)">−</button>
+          <input type="number" id="newItemQty" value="1" min="0.01" step="0.01" inputmode="decimal">
+          <button type="button" class="qm-btn" onclick="newItemQtyStep(1)">+</button>
+        </div>
+      </div>
       <button class="btn btn-primary btn-block" onclick="confirmAddItem()">✅ Adicionar</button>
     </div>
   </div>
@@ -4168,7 +4248,7 @@ function enviarRequisicao() {
       registrarLocal();
       toast('📴 Offline: requisição guardada. Os itens ficam na tela até você iniciar uma nova.', 4600, 'info');
     } else {
-      toast('🚀 Requisição enviada para Elton! Os itens ficam aqui até você iniciar uma nova requisição.', 4400, 'success');
+      celebrar('Requisição enviada!', 'Elton já recebeu o pedido. Itens ficam na tela como espelho.', {icone:'🚀', cor:'#3b82f6', cor2:'#1e3a8a'});
     }
   };
   const montarNotifMaster = (reqId) => ({
@@ -4257,7 +4337,7 @@ function enviarRecebimentoGestao() {
     localState.recebimentos.unshift(payload);
     localState.recebimentos = localState.recebimentos.slice(0, 50);
     saveLocalState(); renderRecebimentosLocais(); limparRecebimento();
-    toast('✅ Recebimento enviado para a Gestão Elton!', 3000, 'success');
+    celebrar('Recebimento enviado!', nome + ' • ' + qty + ' ' + un + ' para a Gestão Elton', {icone:'📥', cor:'#0ea5e9', cor2:'#0369a1'});
   };
   if (podeEnviar()) db.ref('entradasGestao').push(payload).then(concluir).catch(() => { enfileirarOperacao('entradasGestao', payload); concluir(); });
   else { enfileirarOperacao('entradasGestao', payload); concluir(); }
@@ -4374,8 +4454,20 @@ function updateTrackStatus(reqId, novoStatus) {
     return;
   }
   const _msgOkTrack = autoConcluiuLimpeza ? '✅ LIMPEZA finalizada e concluída automaticamente!' : ('✅ Status: ' + (TRACK_LABELS[novoStatus]||novoStatus) + '!');
+  const _celTrack = () => {
+    const map = {
+      visualizado: ['Requisição visualizada!', '👁️', '#0ea5e9', '#0369a1'],
+      separacao: ['Separação iniciada!', '📦', '#3b82f6', '#1e3a8a'],
+      finalizado: ['Separação finalizada!', '✅', '#10b981', '#0d8f63'],
+      aguardando_retirada: ['Pronto para retirada!', '🔔', '#f59e0b', '#b45309'],
+      retirado: ['Pedido retirado!', '🏁', '#22c55e', '#15803d'],
+      conferido: ['Setor conferido!', '🔍', '#10b981', '#0d8f63']
+    };
+    const it = map[novoStatus];
+    if (it && typeof celebrar === 'function') celebrar(it[0], 'Status atualizado: ' + (TRACK_LABELS[novoStatus]||novoStatus), {icone:it[1], cor:it[2], cor2:it[3]});
+  };
   if (db) {
-    db.ref().update(updates).then(() => toast(_msgOkTrack, 2500, 'success'));
+    db.ref().update(updates).then(() => { _celTrack(); });
   } else {
     reqsSnapshot[reqId].trackStatus = novoStatus;
     reqsSnapshot[reqId].trackHistory = novHist;
@@ -4383,7 +4475,7 @@ function updateTrackStatus(reqId, novoStatus) {
     if (autoConcluiuLimpeza) reqsSnapshot[reqId].conferenciaPendente = false;
     salvarLocalState();
     renderMasterReqs();
-    toast(_msgOkTrack, 2500, 'success');
+    _celTrack();
   }
 }
 
@@ -4642,7 +4734,7 @@ function confirmAddItemSent() {
     sub: (req.multiSub && req.setor === KIT_SETOR) ? kitSubAtual() : (req.subSetor || '')};
 
   const concluir = () => {
-    toast('✅ Item acrescentado ao pedido! O almoxarife verá em tempo real.', 3200, 'success');
+    celebrar('Item acrescentado!', nome + ' • ' + qty + ' un. no pedido em andamento', {icone:'➕', cor:'#22c55e', cor2:'#15803d', mini:true});
     closeModal('modalAddItemSent');
     _reqIdAcrescentando = null;
   };
@@ -4935,7 +5027,8 @@ function enviarContagem() {
   _logContagemEnviada(payload);
   const concluirC = (offline) => {
     if (offline) { contagensSnapshot['local_' + Date.now()] = payload; try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {} }
-    toast(offline ? '📴 Offline: contagem guardada. Envia sozinha ao voltar a internet.' : '🚀 Contagem ' + label + ' enviada para Elton!', offline?4200:3000, offline?'info':'success');
+    if (offline) toast('📴 Offline: contagem guardada. Envia sozinha ao voltar a internet.', 4200, 'info');
+    else celebrar('Contagem enviada!', label + ' • ' + Object.keys(itensFiltrados).length + ' item(ns) para Elton', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'});
   };
   if (podeEnviar()) {
     db.ref('contagens').push(payload)
@@ -5453,6 +5546,60 @@ function gerarPDFRelatorios() {
 // ================================================================
 // ESTADO LOCAL (FUNCIONÁRIO)
 // ================================================================
+
+// ================================================================
+// ✨ CELEBRAÇÃO DE ETAPAS (enviar, receber, separar, conferir...)
+// ================================================================
+(function(){
+  let celTimer = null;
+  let celAtual = null;
+  const PALETA = ['#facc15','#fb923c','#f472b6','#60a5fa','#4ade80','#ffffff','#fde68a','#a78bfa'];
+  window.celebrar = function(titulo, sub, opts){
+    opts = opts || {};
+    try{
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        toast('✅ ' + titulo, 2200, 'success');
+        return;
+      }
+      if (celAtual && celAtual.parentNode) celAtual.parentNode.removeChild(celAtual);
+      clearTimeout(celTimer);
+      const wrap = document.createElement('div');
+      wrap.className = 'celebra' + (opts.mini ? ' mini' : '');
+      wrap.style.setProperty('--cel-a', opts.cor || '#22c55e');
+      wrap.style.setProperty('--cel-b', opts.cor2 || '#15803d');
+      wrap.style.setProperty('--cel-glow', (opts.cor || '#22c55e') + '66');
+      const n = opts.mini ? 10 : 26;
+      let conf = '';
+      for (let i=0;i<n;i++){
+        const ang = (Math.PI * 2 * i / n) + (Math.random()*0.5);
+        const dist = 70 + Math.random() * (opts.mini ? 80 : 170);
+        const dx = Math.round(Math.cos(ang) * dist);
+        const dy = Math.round(Math.sin(ang) * dist) - 30;
+        const rot = Math.round(Math.random()*720 - 360);
+        const col = PALETA[i % PALETA.length];
+        const delay = (Math.random()*0.12).toFixed(2);
+        const w = 6 + Math.round(Math.random()*5);
+        const h = 8 + Math.round(Math.random()*8);
+        conf += `<i style="--dx:${dx}px;--dy:${dy}px;--rot:${rot}deg;background:${col};width:${w}px;height:${h}px;animation-delay:${delay}s"></i>`;
+      }
+      wrap.innerHTML = `<div class="cel-conf">${conf}</div>
+        <div class="cel-card">
+          <div class="cel-ring"></div>
+          <div class="cel-ico">${opts.icone || '✓'}</div>
+          <div class="cel-title">${String(titulo||'').replace(/[<>&]/g,'')}</div>
+          ${sub ? `<div class="cel-sub">${String(sub).replace(/[<>&]/g,'')}</div>` : ''}
+        </div>`;
+      document.body.appendChild(wrap);
+      celAtual = wrap;
+      requestAnimationFrame(()=>wrap.classList.add('on'));
+      const dur = opts.mini ? 1300 : 1900;
+      const fechar = ()=>{ wrap.classList.remove('on'); setTimeout(()=>{ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 220); };
+      wrap.addEventListener('click', fechar, {passive:true});
+      celTimer = setTimeout(fechar, dur);
+    }catch(e){ console.error('celebrar', e); }
+  };
+})();
+
 function saveLocalState() {
   if (!usuarioAtual) return;
   try {
@@ -5925,9 +6072,8 @@ function kitConfirmarEnvio(){
     renderFuncReqItems(KIT_SETOR);
     atualizarBloqueioRequisicao();
     try { closeModal('modalResumoKit'); closeModal('modalEscolherSub'); } catch(e) {}
-    toast(offline
-      ? '📴 Offline: requisição única da COZINHA guardada. Protocolo ' + payload.protocolo
-      : '🚀 Requisição ÚNICA da COZINHA enviada para Elton! (' + subsUsados.length + ' sub-setores · protocolo ' + payload.protocolo + ')', 5200, 'success');
+    if (offline) toast('📴 Offline: requisição única da COZINHA guardada. Protocolo ' + payload.protocolo, 5200, 'info');
+    else celebrar('Requisição da Cozinha enviada!', subsUsados.length + ' sub-setor(es) • protocolo ' + payload.protocolo, {icone:'🚀', cor:'#3b82f6', cor2:'#1e3a8a'});
   };
   const _tipoK = payload.tipoSolicitacao || 'normal';
   const montarNotifMasterK = (reqId) => ({
@@ -6269,10 +6415,20 @@ function saveFuncHeader() {
   saveLocalState();
 }
 
+function newItemQtyStep(delta) {
+  const el = document.getElementById('newItemQty');
+  if (!el) return;
+  const cur = parseFloat(String(el.value).replace(',','.')) || 0;
+  const nv = Math.max(0.01, Math.round((cur + delta) * 1000) / 1000);
+  el.value = nv;
+}
+
 function fAddItemModal() {
   document.getElementById('newItemCod').value = '';
   document.getElementById('newItemNome').value = '';
   document.getElementById('newItemCat').value = '';
+  const q = document.getElementById('newItemQty');
+  if (q) q.value = 1;
   openModal('modalAddItem');
 }
 
@@ -6281,13 +6437,16 @@ function confirmAddItem() {
   if (!setor) { toast('Selecione um setor primeiro'); return; }
   const cod = document.getElementById('newItemCod').value.trim();
   const nome = document.getElementById('newItemNome').value.trim();
+  const qtyEl = document.getElementById('newItemQty');
+  const qty = Math.max(0.01, parseFloat(String(qtyEl ? qtyEl.value : '1').replace(',','.')) || 1);
   if (!nome) { toast('Informe o nome do item'); return; }
   ensureReq(setor);
-  localState.req[setor].extras.push({cod: cod||'--', nome, qty:1});
+  localState.req[setor].extras.push({cod: cod||'--', nome, qty});
   saveLocalState();
   closeModal('modalAddItem');
   renderFuncReqItems(setor);
-  toast('✅ Item adicionado!');
+  if (typeof celebrar === 'function') celebrar('Item adicionado!', nome + ' • ' + qty + ' un.', {icone:'➕', mini:true, cor:'#22c55e', cor2:'#15803d'});
+  else toast('✅ Item adicionado!');
 }
 
 function fRemoveExtra(idx, setor) {
@@ -6515,7 +6674,7 @@ function enviarContagemMaster() {
   };
   if (podeEnviar()) {
     db.ref('contagens').push(payload)
-      .then(() => toast('✅ Contagem ' + label + ' salva!', 3000, 'success'))
+      .then(() => celebrar('Contagem salva!', label + ' • ' + (Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length) + ' item(ns)', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'}))
       .catch(() => { enfileirarOperacao('contagens', payload); toast('📴 Offline: contagem guardada.', 3800, 'info'); });
   } else {
     enfileirarOperacao('contagens', payload);
@@ -7047,7 +7206,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.19.0'; // Visual da tela Confeitaria conforme referência (rosa/magenta, sidebar escura, cards e listas)
+const APP_VERSAO_LOCAL = '3.20.0'; // Visual da tela Confeitaria conforme referência (rosa/magenta, sidebar escura, cards e listas)
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -7060,6 +7219,12 @@ let appVersaoAnterior = null;
 
 function escutarVersaoApp() {
   if (!db) return;
+
+  // 🧹 Limpeza remota da base: zera caches locais operacionais quando o Elton limpa o Firebase
+  db.ref('config/resetDados').on('value', snap => {
+    const d = snap.val();
+    if (d && d.ts) { try { aplicarResetDadosRemoto(Number(d.ts)); } catch(e) {} }
+  });
 
   // Redirecionamento externo removido: o app roda na origem onde está publicado.
   db.ref('config/versao_app').on('value', snap => {
@@ -7571,7 +7736,7 @@ function enviarDevolucao(){
     status:'recebido'
   };
   const concluir = ()=>{
-    toast('✅ Devolução enviada ao estoque!',3200,'success');
+    celebrar('Devolução enviada!', 'Itens devolvidos ao estoque • ' + setor, {icone:'↩️', cor:'#f59e0b', cor2:'#b45309'});
     localState.devolucao = {itens:{},unidades:{},extras:[]};
     saveLocalState();
     const ob = document.getElementById('devObs'); if(ob) ob.value='';
@@ -7965,7 +8130,7 @@ function concluirConferencia(){
     renderFuncReqStatus();
     atualizarBloqueioRequisicao();
     gerarRelatorioConferencia(reqId);
-    toast('✅ Conferência concluída! Status agora é CONFERIDO. Relatório gerado — você já pode fazer uma nova requisição.', 5000, 'success');
+    celebrar('Conferência concluída!', 'Status: CONFERIDO • nova requisição liberada', {icone:'🔍', cor:'#10b981', cor2:'#0d8f63'});
   };
   if (db && !podeEnviar()) {
     enfileirarOperacao(`requisicoes/${reqId}/conferencia`, conf, {}, 'set');
@@ -8352,6 +8517,30 @@ function cacheSnap(key, data){
   }, 1200);
 }
 function loadSnap(key){ try { const o = JSON.parse(localStorage.getItem('reqElton_snap_' + key) || 'null'); return o ? o.data : null; } catch(e) { return null; } }
+function aplicarResetDadosRemoto(ts){
+  try{
+    const visto = Number(localStorage.getItem('reqElton_resetTs') || 0);
+    if (!ts || ts <= visto) return false;
+    localStorage.setItem('reqElton_resetTs', String(ts));
+    // limpa fila offline e caches operacionais (mantém cadastro/produtos/config)
+    try { localStorage.removeItem('reqElton_outbox_v1'); } catch(e) {}
+    ['reqs','contagens','devolucoes','avisos'].forEach(k => { try { localStorage.removeItem('reqElton_snap_' + k); } catch(e) {} });
+    try {
+      if (typeof localState === 'object' && localState) {
+        localState.req = {}; localState.contagem = {}; localState.devolucao = {};
+        localState.recebimentos = []; localState.devolucoes = []; localState.kit = null;
+        saveLocalState();
+      }
+    } catch(e) {}
+    reqsSnapshot = {}; contagensSnapshot = {}; devolucoesSnapshot = {};
+    try { renderMasterReqs(); renderContagensRecebidas(); renderMasterDevolucoes(); } catch(e) {}
+    try { if (!isMaster) { renderFuncReqStatus(); const s=document.getElementById('fSetorSelect'); if(s&&s.value) loadFuncSetor(s.value); } } catch(e) {}
+    atualizarBadgeOffline();
+    toast('🧹 Base limpa para novo uso. Dados locais antigos foram removidos.', 4200, 'info');
+    return true;
+  }catch(e){ return false; }
+}
+
 function carregarSnapshotsOffline(){
   const r = loadSnap('reqs'); if(r){ reqsSnapshot = r; }
   const c = loadSnap('contagens'); if(c){ contagensSnapshot = c; }
@@ -8563,7 +8752,7 @@ body.setor-confeitaria .sidebar-foot::after{background:linear-gradient(90deg,#f4
 if ('serviceWorker' in navigator) {
   const _haviaController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then(reg => {
       console.log('[PWA] Service Worker registrado:', reg.scope);
 
       // Nova versão instalando -> ativa imediatamente (força atualização)
