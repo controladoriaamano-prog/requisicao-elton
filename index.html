@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.23.1-20261219">
+<meta name="app-build" content="3.24.0-20261219">
 <meta name="description" content="Sistema de Requisição, Contagem, Recebimento, Devolução e Estoque — por Elton Miranda.">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2962,11 +2962,194 @@ function tentarAutoLogin(){
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
-    entrar(sess.nome, sess.setor || null, sess.papel || 'funcionario');
+    entrar(sess.nome, sess.setor || null, sess.papel || 'funcionario', {auto:true});
   } catch(e) { limparSessao(); }
 }
 
-function entrar(nome, setor, papel) {
+
+// ================================================================
+// 🔒 v3.24 — SETOR TRAVADO NO LOGIN
+// O operador entra num setor e fica nele: não passeia pelos outros.
+// Para trocar de setor, sai e entra de novo. Só a COZINHA troca de
+// sub-setor livremente. Master e Separação/Logística não têm trava.
+// ================================================================
+function _setorTravado(){
+  return (!isMaster && !isLogistica && usuarioAtual && setorUsuario) ? setorUsuario : null;
+}
+function _avisoSetorTravado(){
+  toast('🔒 Você entrou como ' + setorUsuario + '. Para trocar de setor, saia e entre de novo.', 3800, 'info');
+}
+function _travarSeletoresSetor(){
+  const travado = _setorTravado();
+  ['fSetorSelect','fContagemSetor','devSetor'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    if (travado) {
+      sel.value = travado;
+      sel.disabled = true;
+      sel.title = 'Setor do seu login. Para trocar, saia e entre de novo.';
+      sel.classList.add('setor-travado');
+      if (sel.parentElement && !sel.parentElement.querySelector('.setor-lock-hint')) {
+        const hint = document.createElement('div');
+        hint.className = 'setor-lock-hint';
+        hint.textContent = '🔒 Setor do seu login — para trocar, saia e entre de novo';
+        sel.parentElement.appendChild(hint);
+      }
+    } else {
+      sel.disabled = false;
+      sel.classList.remove('setor-travado');
+      const hint = sel.parentElement ? sel.parentElement.querySelector('.setor-lock-hint') : null;
+      if (hint) hint.remove();
+    }
+  });
+}
+
+// ================================================================
+// ✏️ v3.24 — HISTÓRICO DE EDIÇÕES DA REQUISIÇÃO
+// Toda edição (operador ou separação) fica registrada à parte, com
+// quem editou, a hora e o que mudou — visível na separação.
+// ================================================================
+function _fmtDataHora(ts){
+  return ts ? new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+}
+function _novaEdicao(alteracoes, tipo){
+  return {
+    por: usuarioAtual || '—',
+    ts: Date.now(),
+    papel: isLogistica ? 'logistica' : (isMaster ? 'master' : 'operador'),
+    tipo: tipo || 'quantidades',
+    alteracoes: alteracoes || []
+  };
+}
+function _edicoesBadgeHtml(req){
+  const eds = (req && req.edicoes) || [];
+  if (eds.length) {
+    const ult = eds[eds.length-1];
+    return ` <span class="edicao-badge" title="Última edição de ${_esc(ult.por||'—')}">✏️ Editada ${eds.length}x · última ${_fmtDataHora(ult.ts)}</span>`;
+  }
+  if (req && req.editadoTs) return ` <span class="edicao-badge">✏️ Editada · ${_fmtDataHora(req.editadoTs)}</span>`;
+  return '';
+}
+function _edicoesHtml(req){
+  const eds = ((req && req.edicoes) || []).slice().reverse();
+  if (!eds.length) {
+    if (req && req.editadoTs) {
+      return `<div class="edicoes-box"><div class="edicoes-head">✏️ EDIÇÃO REGISTRADA</div>
+        <div class="edicao-linha">Editada por <b>${_esc(req.editadoPor||'—')}</b> em <b>${_fmtDataHora(req.editadoTs)}</b></div></div>`;
+    }
+    return '';
+  }
+  const papelLbl = {operador:'operador do setor', master:'Master', logistica:'Separação/Logística'};
+  const linhas = eds.map(ed => {
+    const alts = (ed.alteracoes||[]).map(a => {
+      const de = (a.de === undefined || a.de === null) ? 0 : a.de;
+      const para = (a.para === undefined || a.para === null) ? 0 : a.para;
+      const tag = a.novo ? ' <span class="edicao-novo">item novo</span>' : (parseFloat(para) <= 0 ? ' <span class="edicao-zero">zerado</span>' : '');
+      return `<div class="edicao-alt">${a.sub?`<span class="sub-chip">${_esc(a.sub)}</span> `:''}<span class="item-cod">${_esc(a.cod||'--')}</span> ${_esc(a.nome||'')} — <b>${de}</b> → <b class="edicao-para">${para}</b>${tag}</div>`;
+    }).join('');
+    return `<div class="edicao-linha">
+      <div>✏️ <b>${_esc(ed.por||'—')}</b> <small>(${papelLbl[ed.papel]||ed.papel||''})</small> editou em <b>${_fmtDataHora(ed.ts)}</b>${ed.tipo==='acrescimo'?' · acrescentou item':''}</div>
+      ${alts}
+    </div>`;
+  }).join('');
+  return `<div class="edicoes-box"><div class="edicoes-head">✏️ EDIÇÕES DESTA REQUISIÇÃO (${eds.length}) — confira o que mudou</div>${linhas}</div>`;
+}
+
+// ================================================================
+// 🚀 v3.24 — ANIMAÇÃO DE ENVIO DA REQUISIÇÃO
+// ================================================================
+function animarEnvioRequisicao(titulo, sub){
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      toast('✅ ' + titulo, 2400, 'success');
+      return;
+    }
+    const old = document.getElementById('envioAnim');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'envioAnim';
+    wrap.className = 'envio-anim';
+    let dots = '';
+    const cores = ['#facc15','#fb923c','#f472b6','#60a5fa','#4ade80','#a78bfa'];
+    for (let i=0;i<22;i++){
+      const dx = Math.round((Math.random()-0.5)*300);
+      const dy = Math.round((Math.random()-0.7)*260);
+      dots += `<i style="--dx:${dx}px;--dy:${dy}px;background:${cores[i%cores.length]};animation-delay:${(0.55+Math.random()*0.25).toFixed(2)}s"></i>`;
+    }
+    wrap.innerHTML = `<div class="ea-card">
+        <div class="ea-stage"><span class="ea-rocket">🚀</span><span class="ea-trail"></span><span class="ea-check">✓</span><span class="ea-dots">${dots}</span></div>
+        <div class="ea-title">${String(titulo||'').replace(/[<>&]/g,'')}</div>
+        ${sub ? `<div class="ea-sub">${String(sub).replace(/[<>&]/g,'')}</div>` : ''}
+      </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(()=>wrap.classList.add('on'));
+    const fechar = ()=>{ wrap.classList.remove('on'); setTimeout(()=>{ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 240); };
+    wrap.addEventListener('click', fechar, {passive:true});
+    setTimeout(fechar, 2300);
+  } catch(e) { console.error('animarEnvioRequisicao', e); }
+}
+function _btnEnviando(btn, enviando){
+  if (!btn) return;
+  if (enviando) {
+    btn.disabled = true;
+    btn.classList.add('enviando');
+    btn.innerHTML = '<span class="btn-rocket">🚀</span> ENVIANDO PARA ELTON...';
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('enviando');
+    btn.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
+  }
+}
+
+
+// ================================================================
+// 🎉 v3.24 — BOAS-VINDAS TEMÁTICA DO SETOR (ao entrar com os dados)
+// Animação alegre e curta, sem bloquear o toque (pointer-events:none)
+// e some sozinha — não tampa os itens depois que termina.
+// ================================================================
+function mostrarBoasVindasSetor(nome, setor, papel){
+  try {
+    const TEMAS = {
+      CONFEITARIA: {ico:'🧁', sat:['🍓','🍒','🍰','✨'], titulo:'Confeitaria', cor:'#c99a3c', cor2:'#5b3427', fundo:'linear-gradient(160deg,rgba(255,248,236,.96),rgba(243,226,194,.94))', texto:'#5b3427'},
+      MASSARIA:    {ico:'🍝', sat:['🍅','🌿','🧀','✨'], titulo:'Massaria', cor:'#c8102e', cor2:'#8e0f16', fundo:'linear-gradient(160deg,rgba(255,241,242,.96),rgba(255,228,230,.94))', texto:'#7f1d2d'},
+      BAR:         {ico:'🍸', sat:['🍋','🧊','🍒','✨'], titulo:'Bar', cor:'#f5b301', cor2:'#7c4a05', fundo:'linear-gradient(160deg,rgba(255,251,235,.96),rgba(254,243,199,.94))', texto:'#713f12'},
+      COZINHA:     {ico:'👨‍🍳', sat:['🔥','🥄','🍳','✨'], titulo:'Cozinha', cor:'#ff7a18', cor2:'#8a2f05', fundo:'linear-gradient(160deg,rgba(255,247,237,.96),rgba(255,237,213,.94))', texto:'#7c2d12'},
+      LIMPEZA:     {ico:'🫧', sat:['✨','🧼','💧','🫧'], titulo:'Limpeza', cor:'#38bdf8', cor2:'#0369a1', fundo:'linear-gradient(160deg,rgba(240,249,255,.96),rgba(224,242,254,.94))', texto:'#075985'},
+      REFEITORIO:  {ico:'🍽️', sat:['🥗','🍞','🍎','✨'], titulo:'Refeitório', cor:'#38bdf8', cor2:'#123a8a', fundo:'linear-gradient(160deg,rgba(239,246,255,.96),rgba(219,234,254,.94))', texto:'#1e3a8a'}
+    };
+    let tema;
+    if (papel === 'logistica') tema = {ico:'🚚', sat:['📦','✨','📦','✨'], titulo:'Separação e Logística', cor:'#0ea5e9', cor2:'#075985', fundo:'linear-gradient(160deg,rgba(240,249,255,.96),rgba(224,242,254,.94))', texto:'#075985'};
+    else if (papel === 'master') tema = {ico:'👑', sat:['✨','📋','✨','📦'], titulo:'Painel Master', cor:'#facc15', cor2:'#a16207', fundo:'linear-gradient(160deg,rgba(254,252,232,.96),rgba(254,249,195,.94))', texto:'#713f12'};
+    else tema = TEMAS[String(setor||'').toUpperCase()] || {ico:'👋', sat:['✨','🎉','✨','🎉'], titulo:setor||'', cor:'#60a5fa', cor2:'#1e3a8a', fundo:'linear-gradient(160deg,rgba(239,246,255,.96),rgba(219,234,254,.94))', texto:'#1e3a8a'};
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      toast('👋 Bem-vindo, ' + nome + '!', 1800);
+      return;
+    }
+    const old = document.getElementById('boasVindasSetor');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'boasVindasSetor';
+    wrap.className = 'boas-vindas';
+    wrap.setAttribute('aria-hidden','true');
+    const sats = tema.sat.map((e,i)=>`<span class="bv-sat bv-sat-${i}">${e}</span>`).join('');
+    let sparks = '';
+    for (let i=0;i<16;i++){
+      const dx = Math.round((Math.random()-0.5)*320);
+      const dy = Math.round((Math.random()-0.65)*280);
+      sparks += `<i style="--dx:${dx}px;--dy:${dy}px;background:${i%2?tema.cor:tema.cor2};animation-delay:${(Math.random()*0.35).toFixed(2)}s"></i>`;
+    }
+    wrap.innerHTML = `<div class="bv-card" style="background:${tema.fundo};color:${tema.texto};border-color:${tema.cor}">
+        <div class="bv-stage"><span class="bv-ring" style="border-color:${tema.cor}"></span><span class="bv-ico">${tema.ico}</span>${sats}<span class="bv-sparks">${sparks}</span></div>
+        <div class="bv-title">Bem-vindo, ${String(nome||'').replace(/[<>&]/g,'')}!</div>
+        <div class="bv-sub">${tema.titulo ? 'Setor: <b>' + String(tema.titulo).replace(/[<>&]/g,'') + '</b> · ' : ''}bom trabalho! 🎉</div>
+      </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(()=>wrap.classList.add('on'));
+    setTimeout(()=>{ wrap.classList.remove('on'); setTimeout(()=>{ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 320); }, 2000);
+  } catch(e) { console.error('mostrarBoasVindasSetor', e); }
+}
+
+function entrar(nome, setor, papel, opts) {
   usuarioAtual = nome;
   setorUsuario = setor;
   papel = papel || (isMasterName(nome) ? 'master' : 'funcionario');
@@ -3011,7 +3194,15 @@ function entrar(nome, setor, papel) {
     document.getElementById('page-func-req').classList.add('active');
     // Pré-seleciona setor
     const sel = document.getElementById('fSetorSelect');
-    if (setor) { sel.value = setor; loadFuncSetor(setor); }
+    if (setor) {
+      sel.value = setor; loadFuncSetor(setor);
+      // 🔒 v3.24: contagem e devolução já abrem no setor do login (travado)
+      const selCont = document.getElementById('fContagemSetor');
+      if (selCont) { selCont.value = setor; loadFuncContagem(); }
+      const selDev = document.getElementById('devSetor');
+      if (selDev) { selDev.value = setor; loadDevSetor(setor); }
+      _travarSeletoresSetor();
+    }
     showPage('func-req');
     // Escuta Firebase para rastreamento em tempo real
     if (db) { escutarRequisicoes(); escutarAvisos(); escutarExclusoes(); }
@@ -3057,7 +3248,7 @@ function entrar(nome, setor, papel) {
   renderBloqueioGeral(window._bloqueioGeral);
   updateClock();
   renderAlertasEstoque();
-  toast(`👋 Bem-vindo${isLogistica ? ', ' + nome + ' 🚚' : (isMaster ? ', Elton! 👑' : ', ' + nome + '!')}`, 2500);
+  if (!(opts && opts.auto)) mostrarBoasVindasSetor(nome, setor, isLogistica ? 'logistica' : (isMaster ? 'master' : 'funcionario'));
 }
 
 function logout() {
@@ -3080,6 +3271,7 @@ function logout() {
   document.body.classList.remove('sidebar-open');
   const sbOv = document.getElementById('sidebarOverlay'); if (sbOv) sbOv.classList.remove('show');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  _travarSeletoresSetor();
   document.getElementById('loginNome').value = '';
   document.getElementById('loginSetor').value = '';
   document.getElementById('setorLoginArea').style.display = 'none';
@@ -3794,7 +3986,7 @@ function renderMasterReqs() {
       <div class="req-card-header" onclick="toggleReqCard('${id}')">
         <div>
           <div class="req-card-title">📦 ${_esc(_setorLabel(req))} <span style="font-size:.75rem;background:#e8eaf6;color:#1a237e;border-radius:8px;padding:2px 8px">${_esc(req.requisitante||'')}</span> ${solBadge}</div>
-          <div class="req-card-meta">📅 ${hora} · ${totalItens} item${totalItens !== 1 ? 's' : ''}${subCount?` · 🧩 ${subCount} sub-setor${subCount!==1?'es':''}`:''}${req.protocolo?' · protocolo '+_esc(req.protocolo):''}${req.conferencia && req.conferencia.concluida ? ' · 🔍 Conferido por '+_esc(req.conferencia.por||'—') : ''}</div>
+          <div class="req-card-meta">📅 ${hora} · ${totalItens} item${totalItens !== 1 ? 's' : ''}${_edicoesBadgeHtml(req)}${subCount?` · 🧩 ${subCount} sub-setor${subCount!==1?'es':''}`:''}${req.protocolo?' · protocolo '+_esc(req.protocolo):''}${req.conferencia && req.conferencia.concluida ? ' · 🔍 Conferido por '+_esc(req.conferencia.por||'—') : ''}</div>
           ${solBadge && obsPreview ? `<div class="req-card-meta" style="color:${req.tipoSolicitacao==='urgente'?'#b71c1c':'#8a5a00'};font-weight:700;margin-top:3px">${req.tipoSolicitacao==='urgente'?'🚨':'💡'} ${_esc(obsPreview)}</div>` : ''}
         </div>
         <div class="req-card-badge ${badgeClass}">${badgeTxt}</div>
@@ -3914,7 +4106,7 @@ function renderReqBody(id, req) {
   };
   const trackBtnHtml = proxStep ? `<button class="btn btn-accent" onclick="updateTrackStatus('${id}','${proxStep}')" style="font-size:.8rem">${TRACK_LABELS_BTN[proxStep]||proxStep}</button>` : (curTrack==='conferido' ? `<span style="font-size:.8rem;color:#1565c0;font-weight:700">${isLimpezaReq?'✅ Requisição CONCLUÍDA!':'🔍 Requisição CONFERIDA pelo setor!'}</span>` : `<span style="font-size:.8rem;color:#2e7d32;font-weight:700">🏁 Requisição RETIRADA!</span>`);
 
-  return renderSolBox(req) + html + `<div class="req-actions">
+  return renderSolBox(req) + _edicoesHtml(req) + html + `<div class="req-actions">
     ${trackBtnHtml}
     ${status !== 'atendido' ? `<button class="btn btn-success" onclick="marcarTudoAtendido('${id}')">✅ Tudo Atendido</button>` : ''}
     <button class="btn btn-warning" onclick="editarRequisicao('${id}')" style="font-size:.8rem">✏️ Editar</button>
@@ -4135,13 +4327,29 @@ function excluirRequisicao(reqId) {
 // ================================================================
 let editandoReqId = null;
 
+let _editandoComoOperador = false;
+function fEditarReqEnviada(reqId) {
+  const req = reqsSnapshot[reqId];
+  if (!req) return;
+  const ts = normalizeTrackStatusForReq(req);
+  if (ts === 'retirado' || ts === 'conferido') { toast('⛔ Este pedido já foi retirado e não pode mais ser editado.', 3200, 'error'); return; }
+  const isMinha = req.multiSub
+    ? Object.values(req.subSetores||{}).some(x => normalizarNome(x.requisitante||'') === normalizarNome(usuarioAtual||''))
+    : normalizarNome(req.requisitante) === normalizarNome(usuarioAtual);
+  if (!isMinha && !isMaster) { toast('🔒 Só quem fez o pedido pode editar as quantidades.', 3200, 'error'); return; }
+  _editandoComoOperador = !isMaster;
+  editarRequisicao(reqId);
+}
 function editarRequisicao(reqId) {
   const req = reqsSnapshot[reqId];
   if (!req) return;
   editandoReqId = reqId;
+  if (isMaster) _editandoComoOperador = false;
 
   const infoEl = document.getElementById('editReqInfo');
-  if (infoEl) infoEl.innerHTML = `<strong>${_esc(req.setor)}</strong> — ${_esc(req.requisitante)} · ${_esc(req.data||'')} ${_esc(req.hora||'')}`;
+  if (infoEl) infoEl.innerHTML = `<strong>${_esc(_setorLabel(req))}</strong> — ${_esc(req.requisitante)} · ${_esc(req.data||'')} ${_esc(req.hora||'')}`
+    + (_editandoComoOperador ? `<div class="edit-aviso">✏️ Ajuste as quantidades e salve. A edição fica registrada com a hora e aparece para a separação. Quantidade <b>0</b> tira o item do pedido.</div>` : '')
+    + _edicoesHtml(req);
 
   // Monta lista de itens editáveis
   const itemMap = _mapComSubs((()=>{ const m={}; _catalogoReq(req).forEach(cat => (cat.itens||[]).forEach(item => { m[item.cod+'_'+item.nome.replace(/[^a-zA-Z0-9]/g,'')] = item; })); return m; })());
@@ -4181,40 +4389,68 @@ function salvarEdicaoRequisicao() {
   const req = reqsSnapshot[reqId];
   if (!req) return;
 
+  const itemMap = _mapComSubs((()=>{ const m={}; _catalogoReq(req).forEach(cat => (cat.itens||[]).forEach(item => { m[item.cod+'_'+item.nome.replace(/[^a-zA-Z0-9]/g,'')] = item; })); return m; })());
   const updates = {};
-  // Salva novas quantidades dos itens normais
+  const alteracoes = [];
+  // Itens normais
   Object.keys(req.itens||{}).forEach(key => {
     const el = document.getElementById('editqty_'+key);
-    if (el) {
-      const novaQty = Math.max(0, parseFloat(el.value) || 0);
-      updates[`requisicoes/${reqId}/itens/${key}`] = novaQty;
-    }
+    if (!el) return;
+    const de = parseFloat(req.itens[key]) || 0;
+    const para = Math.max(0, parseFloat(el.value) || 0);
+    if (para === de) return;
+    updates[`requisicoes/${reqId}/itens/${key}`] = para;
+    const item = itemMap[key] || {cod:'?', nome:_splitSubKey(key).base};
+    alteracoes.push({cod:item.cod, nome:item.nome, sub:_splitSubKey(key).sub || '', de, para});
   });
-  // Salva novas quantidades dos extras
+  // Extras
   (req.extras||[]).forEach((ex, i) => {
     const el = document.getElementById('editqty_extra_'+i);
-    if (el) {
-      const novaQty = Math.max(0, parseFloat(el.value) || 0);
-      updates[`requisicoes/${reqId}/extras/${i}/qty`] = novaQty;
-    }
+    if (!el) return;
+    const de = parseFloat(ex.qty) || 0;
+    const para = Math.max(0, parseFloat(el.value) || 0);
+    if (para === de) return;
+    updates[`requisicoes/${reqId}/extras/${i}/qty`] = para;
+    alteracoes.push({cod:ex.cod||'--', nome:ex.nome, sub:ex.sub||'', de, para});
   });
-  // Marca que foi editada pelo master
-  updates[`requisicoes/${reqId}/editadoPor`] = usuarioAtual;
-  updates[`requisicoes/${reqId}/editadoTs`] = Date.now();
 
-  if (db) {
-    db.ref().update(updates).then(() => {
-      toast('✏️ Requisição atualizada! Requisitante verá as mudanças.', 3000, 'success');
-      closeModal('modalEditarReq');
-    }).catch(err => toast('❌ Erro ao salvar: ' + err.message));
-  } else {
-    // Local
+  if (!alteracoes.length) { toast('Nenhuma quantidade foi alterada', 2400, 'info'); return; }
+
+  // ✏️ Registro da edição à parte: quem, hora e o que mudou
+  const edicao = _novaEdicao(alteracoes, 'quantidades');
+  const edicoes = [...(req.edicoes||[]), edicao];
+  updates[`requisicoes/${reqId}/edicoes`] = edicoes;
+  updates[`requisicoes/${reqId}/editadoPor`] = usuarioAtual;
+  updates[`requisicoes/${reqId}/editadoTs`] = edicao.ts;
+
+  const aplicarLocal = () => {
+    const r = reqsSnapshot[reqId];
+    if (!r) return;
     Object.entries(updates).forEach(([path, val]) => {
-      const parts = path.split('/');
-      // navigate localState and set
+      const parts = path.split('/').slice(2); // depois de requisicoes/{id}
+      let alvo = r;
+      for (let i=0;i<parts.length-1;i++){ if (alvo[parts[i]] == null) alvo[parts[i]] = {}; alvo = alvo[parts[i]]; }
+      alvo[parts[parts.length-1]] = val;
     });
-    toast('⚠️ Modo offline — alterações locais salvas');
+    try { cacheSnap('reqs', reqsSnapshot); } catch(e) {}
+  };
+  const concluir = (offline) => {
+    aplicarLocal();
     closeModal('modalEditarReq');
+    if (isMaster) renderMasterReqs(); else renderFuncReqStatus();
+    if (offline) toast('📴 Edição guardada offline — envia ao voltar a internet. A separação verá a hora da edição.', 4200, 'info');
+    else celebrar('Edição salva!', alteracoes.length + ' item(ns) alterado(s) · registrado às ' + new Date(edicao.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}), {icone:'✏️', cor:'#f59e0b', cor2:'#b45309', mini:true});
+    _editandoComoOperador = false;
+  };
+
+  if (db && podeEnviar()) {
+    db.ref().update(updates).then(() => concluir(false))
+      .catch(err => toast('❌ Erro ao salvar: ' + err.message, 4000, 'error'));
+  } else if (db) {
+    Object.entries(updates).forEach(([path, val]) => enfileirarOperacao(path, val, {}, 'set'));
+    concluir(true);
+  } else {
+    concluir(false);
   }
 }
 
@@ -4229,7 +4465,7 @@ function limparTodasRequisicoes() {
 // ENVIAR REQUISIÇÃO (FUNCIONÁRIO → FIREBASE)
 // ================================================================
 function enviarRequisicao() {
-  const setor = document.getElementById('fSetorSelect').value;
+  const setor = _setorTravado() || document.getElementById('fSetorSelect').value;
   if (!setor) { toast('⚠️ Selecione o setor'); return; }
   // 🧩 COZINHA: envia UMA requisição única com todos os sub-setores
   if (isKitSetor(setor) && kitAtivo(setor)) { kitEnviar(); return; }
@@ -4256,8 +4492,7 @@ function enviarRequisicao() {
   }
 
   const btnEnviar = document.getElementById('btnEnviarReq');
-  btnEnviar.disabled = true;
-  btnEnviar.textContent = '⏳ Enviando...';
+  _btnEnviando(btnEnviar, true);
 
   const itensFiltrados = {};
   Object.entries(reqS.itens).forEach(([k,v]) => { if (v > 0) itensFiltrados[k] = v; });
@@ -4267,8 +4502,7 @@ function enviarRequisicao() {
   const tipoSolicitacao = (tipoEl ? tipoEl.value : (reqS.tipoSolicitacao || 'normal')) || 'normal';
   const observacao = ((obsEl ? obsEl.value : (reqS.observacao || '')) || '').trim();
   if ((tipoSolicitacao === 'urgente' || tipoSolicitacao === 'sugestao') && !observacao) {
-    btnEnviar.disabled = false;
-    btnEnviar.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
+    _btnEnviando(btnEnviar, false);
     toast(tipoSolicitacao === 'urgente' ? '🚨 Descreva o que está acabando no setor na observação' : '💡 Descreva a sugestão de produto na observação', 3500, 'error');
     return;
   }
@@ -4276,8 +4510,7 @@ function enviarRequisicao() {
   const subs = getSubSetores(setor);
   const subSetor = document.getElementById('fReqSubSetor')?.value || localState.req?.[setor]?.subSetor || '';
   if (subs.length && !subSetor) {
-    btnEnviar.disabled = false;
-    btnEnviar.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
+    _btnEnviando(btnEnviar, false);
     toast('⚠️ Selecione o sub-setor da Cozinha antes de enviar');
     return;
   }
@@ -4307,8 +4540,7 @@ function enviarRequisicao() {
     try { cacheSnap('reqs', reqsSnapshot); } catch(e) {}
   };
   const concluir = (offline) => {
-    btnEnviar.disabled = false;
-    btnEnviar.textContent = '🚀 ENVIAR REQUISIÇÃO PARA ELTON';
+    _btnEnviando(btnEnviar, false);
     // ✅ MANTÉM OS ITENS NA TELA (espelho da requisição) até o usuário iniciar uma NOVA
     try {
       ensureReq(setor);
@@ -4322,7 +4554,7 @@ function enviarRequisicao() {
       registrarLocal();
       toast('📴 Offline: requisição guardada. Os itens ficam na tela até você iniciar uma nova.', 4600, 'info');
     } else {
-      celebrar('Requisição enviada!', 'Elton já recebeu o pedido. Itens ficam na tela como espelho.', {icone:'🚀', cor:'#3b82f6', cor2:'#1e3a8a'});
+      animarEnvioRequisicao('Requisição enviada! 🎉', 'Elton já recebeu o pedido. Os itens ficam na tela como espelho — dá para editar em Rastrear.');
     }
   };
   const montarNotifMaster = (reqId) => ({
@@ -4724,7 +4956,7 @@ function renderFuncReqStatus() {
       <div class="sent-hdr" onclick="toggleFuncSentCard('${id}')">
         <div>
           <div style="font-weight:700;font-size:.92rem">📦 ${_esc(_setorLabel(req))} · 👤 ${_esc(req.requisitante||'—')}${isMinha?' <span style="color:#2e7d32;font-size:.72rem">(você)</span>':''} ${solBadge}</div>
-          <div style="font-size:.73rem;color:var(--muted)">📅 ${hora} · ${totalItens} item${totalItens!==1?'s':''}</div>
+          <div style="font-size:.73rem;color:var(--muted)">📅 ${hora} · ${totalItens} item${totalItens!==1?'s':''}${_edicoesBadgeHtml(req)}</div>
           ${solBadge && obsPreview ? `<div style="font-size:.73rem;color:${req.tipoSolicitacao==='urgente'?'#b71c1c':'#8a5a00'};font-weight:700;margin-top:2px">${req.tipoSolicitacao==='urgente'?'🚨':'💡'} ${_esc(obsPreview)}</div>` : ''}
         </div>
         <span class="sent-status-pill ${pillClass}">${pillTxt}</span>
@@ -4732,14 +4964,16 @@ function renderFuncReqStatus() {
       ${renderProgressBar(id, ts, req)}
       <div class="sent-items-detail" id="fsentbody_${id}">
         ${renderSolBox(req)}
+        ${_edicoesHtml(req)}
         ${detailHtml||'<p style="color:var(--muted);font-size:.82rem;padding:8px 0">Sem detalhe disponível.</p>'}
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${isMinha?`<button class="btn btn-primary" style="font-size:.78rem;padding:9px 14px" onclick="event.stopPropagation();fAddItemSentModal('${id}')">➕ Acrescentar item a este pedido</button>`:''}
+            ${isMinha?`<button class="btn btn-warning" style="font-size:.78rem;padding:9px 14px" onclick="event.stopPropagation();fEditarReqEnviada('${id}')">✏️ Editar quantidades</button>`:''}
             <button class="btn btn-secondary" style="font-size:.78rem;padding:9px 14px" onclick="event.stopPropagation();gerarEspelhoRequisicao('${id}')">📄 Baixar Espelho</button>
             ${(['aguardando_retirada','retirado'].includes(ts) && !(req.conferencia&&req.conferencia.concluida)) ? `<button class="btn btn-success" style="font-size:.78rem;padding:9px 14px" onclick="event.stopPropagation();abrirConferencia('${id}')">🔍 Conferir agora</button>` : ''}
           </div>
-          <p style="font-size:.7rem;color:var(--muted);margin-top:6px">Você pode adicionar itens que esqueceu enquanto o pedido não for retirado — assim não precisa fazer um novo pedido.</p>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:6px">Você pode acrescentar itens e editar as quantidades enquanto o pedido não for retirado. Toda edição fica registrada com a hora e aparece para a separação.</p>
         </div>
       </div>
     </div>`;
@@ -4807,6 +5041,8 @@ function confirmAddItemSent() {
   const novoExtra = {cod: cod || '--', nome, qty, un: 'UN', acrescentadoPor: usuarioAtual, acrescentadoTs: Date.now(),
     sub: (req.multiSub && req.setor === KIT_SETOR) ? kitSubAtual() : (req.subSetor || '')};
 
+  const _edicaoAcrescimo = _novaEdicao([{cod: cod || '--', nome, sub: novoExtra.sub || '', de: 0, para: qty, novo: true}], 'acrescimo');
+  const _edicoesAcrescimo = [...(req.edicoes||[]), _edicaoAcrescimo];
   const concluir = () => {
     celebrar('Item acrescentado!', nome + ' • ' + qty + ' un. no pedido em andamento', {icone:'➕', cor:'#22c55e', cor2:'#15803d', mini:true});
     closeModal('modalAddItemSent');
@@ -4817,8 +5053,14 @@ function confirmAddItemSent() {
     const extrasAtuais = reqsSnapshot[reqId].extras || [];
     reqsSnapshot[reqId].extras = [...extrasAtuais, novoExtra];
     try { cacheSnap('reqs', reqsSnapshot); } catch(e) {}
+    reqsSnapshot[reqId].edicoes = _edicoesAcrescimo;
+    reqsSnapshot[reqId].editadoPor = usuarioAtual;
+    reqsSnapshot[reqId].editadoTs = _edicaoAcrescimo.ts;
     enfileirarOperacao(`requisicoes/${reqId}/extras`, reqsSnapshot[reqId].extras, {}, 'set');
     enfileirarOperacao(`requisicoes/${reqId}/acrescimoTs`, Date.now(), {}, 'set');
+    enfileirarOperacao(`requisicoes/${reqId}/edicoes`, _edicoesAcrescimo, {}, 'set');
+    enfileirarOperacao(`requisicoes/${reqId}/editadoPor`, usuarioAtual, {}, 'set');
+    enfileirarOperacao(`requisicoes/${reqId}/editadoTs`, _edicaoAcrescimo.ts, {}, 'set');
     renderFuncReqStatus();
     toast('📴 Item guardado offline. Envia ao voltar a internet.', 3400, 'info');
     concluir();
@@ -4827,6 +5069,9 @@ function confirmAddItemSent() {
     db.ref(`requisicoes/${reqId}/extras`).set([...extrasAtuais, novoExtra])
       .then(() => {
         db.ref(`requisicoes/${reqId}/acrescimoTs`).set(Date.now());
+        db.ref(`requisicoes/${reqId}/edicoes`).set(_edicoesAcrescimo).catch(()=>{});
+        db.ref(`requisicoes/${reqId}/editadoPor`).set(usuarioAtual).catch(()=>{});
+        db.ref(`requisicoes/${reqId}/editadoTs`).set(_edicaoAcrescimo.ts).catch(()=>{});
         // Reabre status geral como pendente para esse novo item aparecer para o master
         concluir();
       })
@@ -4834,6 +5079,9 @@ function confirmAddItemSent() {
   } else {
     if (!reqsSnapshot[reqId].extras) reqsSnapshot[reqId].extras = [];
     reqsSnapshot[reqId].extras.push(novoExtra);
+    reqsSnapshot[reqId].edicoes = _edicoesAcrescimo;
+    reqsSnapshot[reqId].editadoPor = usuarioAtual;
+    reqsSnapshot[reqId].editadoTs = _edicaoAcrescimo.ts;
     salvarLocalState();
     renderFuncReqStatus();
     concluir();
@@ -5057,7 +5305,7 @@ function _logContagemEnviada(payload){
   } catch(e) {}
 }
 function enviarContagem() {
-  const setor = document.getElementById('fContagemSetor')?.value;
+  const setor = _setorTravado() || document.getElementById('fContagemSetor')?.value;
   if (!setor) { toast('⚠️ Selecione o setor'); return; }
   const s = localState.contagem?.[setor];
   if (!s) { toast('⚠️ Nenhuma contagem preenchida'); return; }
@@ -6138,7 +6386,7 @@ function kitConfirmarEnvio(){
   }
   payload.protocolo = 'CZ-' + new Date().toISOString().slice(2,10).replace(/-/g,'') + '-' + String(Date.now()).slice(-4);
   const btn = document.getElementById('kitBtnEnviar');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
+  if (btn) { btn.disabled = true; btn.classList.add('enviando'); btn.innerHTML = '<span class="btn-rocket">🚀</span> ENVIANDO...'; }
   const concluir = (offline) => {
     k.enviadaEm = Date.now();
     k.enviadaOffline = !!offline;
@@ -6149,7 +6397,7 @@ function kitConfirmarEnvio(){
     atualizarBloqueioRequisicao();
     try { closeModal('modalResumoKit'); closeModal('modalEscolherSub'); } catch(e) {}
     if (offline) toast('📴 Offline: requisição única da COZINHA guardada. Protocolo ' + payload.protocolo, 5200, 'info');
-    else celebrar('Requisição da Cozinha enviada!', subsUsados.length + ' sub-setor(es) • protocolo ' + payload.protocolo, {icone:'🚀', cor:'#3b82f6', cor2:'#1e3a8a'});
+    else animarEnvioRequisicao('Requisição da Cozinha enviada! 🎉', subsUsados.length + ' sub-setor(es) • protocolo ' + payload.protocolo);
   };
   const _tipoK = payload.tipoSolicitacao || 'normal';
   const montarNotifMasterK = (reqId) => ({
@@ -6182,6 +6430,13 @@ function kitConfirmarEnvio(){
 // FUNCIONÁRIO — REQUISIÇÃO
 // ================================================================
 function loadFuncSetor(setor) {
+  const _trav = _setorTravado();
+  if (_trav && setor && setor !== _trav) {
+    _avisoSetorTravado();
+    const _sel = document.getElementById('fSetorSelect');
+    if (_sel) _sel.value = _trav;
+    setor = _trav;
+  }
   if (!setor) {
     document.getElementById('fReqItemsArea').innerHTML = '<div class="empty"><div class="icon">👆</div><p>Selecione o setor acima</p></div>';
     document.getElementById('fReqActionBar').style.display = 'none';
@@ -6586,7 +6841,13 @@ function fNovaRequisicao() {
 // FUNCIONÁRIO — CONTAGEM
 // ================================================================
 function loadFuncContagem() {
-  const setor = document.getElementById('fContagemSetor').value;
+  let setor = document.getElementById('fContagemSetor').value;
+  const _travC = _setorTravado();
+  if (_travC && setor && setor !== _travC) {
+    _avisoSetorTravado();
+    document.getElementById('fContagemSetor').value = _travC;
+    setor = _travC;
+  }
   if (!setor) {
     document.getElementById('fContagemArea').innerHTML = '<div class="empty"><div class="icon">📦</div><p>Selecione o setor</p></div>';
     document.getElementById('fContagemActionBar').style.display = 'none';
@@ -7282,7 +7543,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.23.1'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.24.0'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -7668,6 +7929,13 @@ function ensureDev(){
   if (!localState.devolucao.extras) localState.devolucao.extras = [];
 }
 function loadDevSetor(setor){
+  const _travD = _setorTravado();
+  if (_travD && setor && setor !== _travD) {
+    _avisoSetorTravado();
+    const _selD = document.getElementById('devSetor');
+    if (_selD) _selD.value = _travD;
+    setor = _travD;
+  }
   const area = document.getElementById('devItemsArea');
   const bar = document.getElementById('devActionBar');
   if (!setor){
@@ -7800,7 +8068,7 @@ function devLimpar(){
   toast('🗑️ Devolução limpa');
 }
 function enviarDevolucao(){
-  const setor = document.getElementById('devSetor')?.value;
+  const setor = _setorTravado() || document.getElementById('devSetor')?.value;
   if(!setor){ toast('⚠️ Selecione o setor'); return; }
   ensureDev();
   const s = localState.devolucao;
@@ -8124,8 +8392,8 @@ function renderConferencia(){
     const checked = window._confChecked[it.key] ? 'checked' : '';
     const qtdVal = (window._confQtd && window._confQtd[it.key] !== undefined && window._confQtd[it.key] !== null) ? window._confQtd[it.key] : it.qty;
     const subChip = it.sub ? `<span class="sub-chip">${_esc(it.sub)}</span>` : '';
-    return `<div class="conf-item">
-      <input type="checkbox" ${checked} onchange="confMarcar('${it.key}',this.checked)">
+    return `<div class="conf-item ${checked?'conf-done':''}" id="confrow_${it.key}">
+      <label class="conf-ok-btn" title="Marcar como conferido"><input type="checkbox" ${checked} onchange="confMarcar('${it.key}',this.checked)"><span class="conf-ok-ico">${checked?'✅':'👆'}</span><span class="conf-ok-txt">${checked?'OK!':'OK'}</span></label>
       <div class="conf-name">${subChip}<span class="item-cod">${_esc(it.cod)}</span> ${_esc(it.nome)}${it.extra?' <small style="color:#999">(extra)</small>':''}
         <div style="font-size:.76rem;color:#666;margin-top:2px">Solicitado: <b>${it.qty} ${_esc(it.un)}</b>${marcaTag}</div>
         <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
@@ -8138,43 +8406,90 @@ function renderConferencia(){
   }).join('');
   const hora = req.timestamp ? new Date(req.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
   box.innerHTML = `
-    <div style="font-size:.82rem;color:var(--muted);margin-bottom:10px">📦 <b>${_esc(_setorLabel(req))}</b> — ${_esc(req.requisitante)} · 📅 ${hora}</div>
-    <div class="conf-resumo">
-      <div class="cr"><b>${r.total}</b><span>Itens</span></div>
-      <div class="cr"><b style="color:#2e7d32">${r.atendidos}</b><span>Atendidos</span></div>
-      <div class="cr"><b style="color:#c62828">${r.nao}</b><span>Não atendidos</span></div>
-      <div class="cr"><b style="color:#e65100">${r.pend}</b><span>Pendentes</span></div>
+    <div class="conf-hero">
+      <div class="conf-hero-ico" id="confHeroIco">🎁</div>
+      <div class="conf-hero-txt">
+        <b>Bora conferir o que chegou!</b>
+        <span>📦 ${_esc(_setorLabel(req))} — ${_esc(req.requisitante)} · 📅 ${hora}</span>
+        <span id="confProgressMsg">Toque no <b>OK</b> de cada item conforme for conferindo 👇</span>
+      </div>
     </div>
-    <div style="background:#fff8e1;border:1px solid #ffe0a3;border-radius:10px;padding:10px 12px;font-size:.8rem;color:#8a5a00;margin-bottom:10px">
-      🔍 Confira item por item o que foi <b>atendido</b> e o que <b>não foi</b> (com o motivo). Informe a <b>quantidade conferida</b> e marque o <b>OK</b> em cada item. Ao concluir, a requisição entra no rastreamento como <b>CONFERIDO</b>.
+    <div class="conf-progress" aria-hidden="true"><span id="confProgressBar"></span></div>
+    <div class="conf-resumo conf-resumo-alegre">
+      <div class="cr cr-total"><b>🧺 ${r.total}</b><span>Itens no pedido</span></div>
+      <div class="cr cr-ok"><b>✅ ${r.atendidos}</b><span>Atendidos</span></div>
+      <div class="cr cr-no"><b>🚫 ${r.nao}</b><span>Não atendidos</span></div>
+      <div class="cr cr-pend"><b>⏳ ${r.pend}</b><span>Pendentes</span></div>
+    </div>
+    <div class="conf-dica">
+      🔍 Confira item por item o que foi <b>atendido</b> e o que <b>não foi</b> (com o motivo). Ajuste a <b>quantidade conferida</b> se precisar e toque no <b>OK</b> de cada item. No fim, a requisição entra como <b>CONFERIDO</b> e libera um novo pedido. 🎉
     </div>
     <div id="confItems">${rows||'<div class="empty"><p>Sem itens</p></div>'}</div>
-    <label class="conf-check-all"><input type="checkbox" id="confCheckAll" onchange="confMarcarTudo(this.checked)"> Confirmo que conferi todos os itens desta requisição</label>
+    <label class="conf-check-all"><input type="checkbox" id="confCheckAll" onchange="confMarcarTudo(this.checked)"> 🎉 Já conferi tudinho, item por item!</label>
     ${jaConf?`<div style="background:#e8f5e9;border-radius:10px;padding:10px;font-size:.8rem;color:#2e7d32;margin-bottom:10px">✅ Conferência já concluída por <b>${_esc(req.conferencia.por||'—')}</b> em ${req.conferencia.ts?new Date(req.conferencia.ts).toLocaleString('pt-BR'):'—'}.</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
       <button class="btn btn-secondary" style="flex:1" onclick="gerarEspelhoRequisicao('${reqId}')">📄 Baixar Espelho</button>
       ${jaConf?`<button class="btn btn-primary" style="flex:1" onclick="gerarRelatorioConferencia('${reqId}')">📄 Relatório de Conferência</button>`
-             :`<button class="btn btn-success" style="flex:1" id="btnConcluirConf" onclick="concluirConferencia()">✅ Concluir Conferência (CONFERIDO)</button>`}
+             :`<button class="btn btn-success conf-btn-concluir" style="flex:1" id="btnConcluirConf" onclick="concluirConferencia()">🔍 Concluir Conferência</button>`}
     </div>
     <p style="font-size:.72rem;color:var(--muted);margin-top:8px;text-align:center">Ao concluir, um relatório de conferência é gerado para o Elton e a tela é liberada para novas requisições.</p>
   `;
   _atualizarBtnConcluir();
 }
-function confMarcar(key, val){ window._confChecked[key]=val; _atualizarBtnConcluir(); }
+function confMarcar(key, val){
+  window._confChecked[key]=val;
+  const row = document.getElementById('confrow_'+key);
+  if (row) {
+    row.classList.toggle('conf-done', !!val);
+    const ico = row.querySelector('.conf-ok-ico');
+    const txt = row.querySelector('.conf-ok-txt');
+    if (ico) ico.textContent = val ? '✅' : '👆';
+    if (txt) txt.textContent = val ? 'OK!' : 'OK';
+    if (val) { row.classList.remove('conf-pop'); void row.offsetWidth; row.classList.add('conf-pop'); }
+  }
+  _atualizarBtnConcluir();
+}
 function confSetQtd(key, val){ if(!window._confQtd) window._confQtd={}; window._confQtd[key]=val; }
 function confMarcarTudo(val){
   const req = reqsSnapshot[_confReqId]; if(!req) return;
   _reqAllItems(req).forEach(it => { window._confChecked[it.key]=val; });
   document.querySelectorAll('#confItems input[type=checkbox]').forEach(c=>c.checked=val);
+  _reqAllItems(req).forEach(it => {
+    const row = document.getElementById('confrow_'+it.key);
+    if (!row) return;
+    row.classList.toggle('conf-done', !!val);
+    const ico = row.querySelector('.conf-ok-ico');
+    const txt = row.querySelector('.conf-ok-txt');
+    if (ico) ico.textContent = val ? '✅' : '👆';
+    if (txt) txt.textContent = val ? 'OK!' : 'OK';
+  });
   _atualizarBtnConcluir();
 }
 function _atualizarBtnConcluir(){
-  const btn = document.getElementById('btnConcluirConf'); if(!btn) return;
+  const btn = document.getElementById('btnConcluirConf');
   const req = reqsSnapshot[_confReqId]; if(!req) return;
   const itens = _reqAllItems(req);
-  const ok = itens.length>0 && itens.every(it => window._confChecked[it.key]);
-  btn.disabled = !ok;
-  btn.style.opacity = ok ? '1' : '.55';
+  const feitos = itens.filter(it => window._confChecked[it.key]).length;
+  const ok = itens.length>0 && feitos === itens.length;
+  const pct = itens.length ? Math.round(feitos/itens.length*100) : 0;
+  const bar = document.getElementById('confProgressBar');
+  if (bar) bar.style.width = pct + '%';
+  const msg = document.getElementById('confProgressMsg');
+  const hero = document.getElementById('confHeroIco');
+  if (msg) {
+    if (ok) msg.innerHTML = '🏆 <b>Tudo conferido!</b> É só concluir aqui embaixo 🎉';
+    else if (feitos === 0) msg.innerHTML = 'Toque no <b>OK</b> de cada item conforme for conferindo 👇';
+    else if (pct >= 75) msg.innerHTML = `🔥 Quase lá! Faltam só <b>${itens.length-feitos}</b> item(ns) — ${feitos} de ${itens.length} conferidos`;
+    else if (pct >= 40) msg.innerHTML = `💪 Boa! Já foram <b>${feitos} de ${itens.length}</b> — continua que tá indo bem!`;
+    else msg.innerHTML = `🌱 Começou bem! <b>${feitos} de ${itens.length}</b> conferidos`;
+  }
+  if (hero) hero.textContent = ok ? '🏆' : (pct >= 75 ? '🔥' : (feitos > 0 ? '😄' : '🎁'));
+  if (btn) {
+    btn.disabled = !ok;
+    btn.style.opacity = ok ? '1' : '.55';
+    btn.classList.toggle('conf-pronto', ok);
+    btn.textContent = ok ? '🎉 Concluir Conferência (CONFERIDO)' : `🔍 Concluir Conferência (${feitos}/${itens.length})`;
+  }
   const all = document.getElementById('confCheckAll');
   if (all) all.checked = ok;
 }
@@ -8213,7 +8528,7 @@ function concluirConferencia(){
     renderFuncReqStatus();
     atualizarBloqueioRequisicao();
     gerarRelatorioConferencia(reqId);
-    celebrar('Conferência concluída!', 'Status: CONFERIDO • nova requisição liberada', {icone:'🔍', cor:'#10b981', cor2:'#0d8f63'});
+    celebrar('Conferência concluída! 🎉', 'Status: CONFERIDO • nova requisição liberada. Bom trabalho!', {icone:'🏆', cor:'#10b981', cor2:'#0d8f63'});
   };
   if (db && !podeEnviar()) {
     enfileirarOperacao(`requisicoes/${reqId}/conferencia`, conf, {}, 'set');
@@ -8966,7 +9281,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.23.1-20261219'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.24.0-20261219'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
@@ -10219,6 +10534,10 @@ body[data-setor="CONFEITARIA"] .card input,body[data-setor="CONFEITARIA"] .card 
     if(page&&page.classList.contains('active')&&!pbRendered) pbRender();
   }
   window.openPlanilhaBar=function(){
+    if(typeof isMaster!=='undefined'&&!isMaster&&typeof setorUsuario!=='undefined'&&setorUsuario&&setorUsuario!=='BAR'){
+      if(typeof toast==='function') toast('🔒 Você entrou como '+setorUsuario+'. A planilha do Bar é só para quem entra como BAR — saia e entre de novo.',4200,'info');
+      return;
+    }
     try{ if(typeof isMaster!=='undefined'&&!isMaster) aplicarTemaSetor('BAR'); }catch(e){}
     pbRender(); pbStartListeners(); pbRenderHistory();
     try{ showPage('bar-planilha'); }catch(e){
@@ -10330,6 +10649,249 @@ body[data-setor="CONFEITARIA"] .card input,body[data-setor="CONFEITARIA"] .card 
   setInterval(pbSyncEntryPoints,900);
 })();
 </script>
+
+
+<style id="v324-setor-travado-edicao-animacao">
+/* ================================================================
+   v3.24 — confeitaria transparente, setor travado, edição visível,
+   animação de envio, boas-vindas do setor e conferência alegre
+   ================================================================ */
+
+/* ---- aviso (bem-vindo etc.) no TOPO, sem tampar os itens de baixo ---- */
+.toast{
+  top:calc(12px + env(safe-area-inset-top,0px))!important;
+  bottom:auto!important;
+  transform:translateX(-50%) translateY(-160%)!important;
+  pointer-events:none!important;
+  z-index:10060!important;
+}
+.toast.show{transform:translateX(-50%) translateY(0)!important}
+
+/* ---- CONFEITARIA: itens um pouco transparentes e fundo mais claro ---- */
+body.tem-setor[data-setor="CONFEITARIA"]{
+  background-image:
+    linear-gradient(180deg,rgba(251,243,228,.34) 0%,rgba(251,243,228,.50) 45%,rgba(243,226,194,.68) 100%),
+    var(--setor-capa, none) !important;
+  background-color:#f7ead0 !important;
+}
+body[data-setor="CONFEITARIA"] #setorBg img,
+body[data-setor="CONFEITARIA"] #topoImg{filter:saturate(.62) sepia(.20) brightness(1.14)!important}
+body[data-setor="CONFEITARIA"] #setorBg .veu{
+  background:linear-gradient(180deg,rgba(251,243,228,.42) 0%,rgba(251,243,228,.34) 48%,rgba(243,226,194,.55) 100%)!important;
+}
+body.tem-setor[data-setor="CONFEITARIA"] .card{
+  background:linear-gradient(180deg,rgba(255,250,240,.66) 0%,rgba(251,243,228,.56) 100%)!important;
+  border:1px solid rgba(201,154,60,.42)!important;
+  box-shadow:0 10px 28px rgba(91,52,39,.20)!important;
+  backdrop-filter:blur(7px) saturate(120%);-webkit-backdrop-filter:blur(7px) saturate(120%);
+}
+body.tem-setor[data-setor="CONFEITARIA"] .card .item-row,
+body.tem-setor[data-setor="CONFEITARIA"] .card .contagem-item,
+body.tem-setor[data-setor="CONFEITARIA"] .card .estoque-item,
+body.tem-setor[data-setor="CONFEITARIA"] .card .atend-item,
+body.setor-confeitaria .item-row{
+  background:rgba(255,255,255,.52)!important;
+  border:1px solid rgba(201,154,60,.34)!important;
+  box-shadow:0 2px 8px rgba(91,52,39,.08)!important;
+}
+body.tem-setor[data-setor="CONFEITARIA"] .card .item-row:hover,
+body.setor-confeitaria .item-row:hover{background:rgba(255,255,255,.72)!important}
+body.tem-setor[data-setor="CONFEITARIA"] .cat-title{
+  background:linear-gradient(90deg,rgba(243,226,194,.78),rgba(232,207,158,.66))!important;
+}
+body.tem-setor[data-setor="CONFEITARIA"] .card input,
+body.tem-setor[data-setor="CONFEITARIA"] .card select,
+body.tem-setor[data-setor="CONFEITARIA"] .card textarea,
+body.tem-setor[data-setor="CONFEITARIA"] .form-group input,
+body.tem-setor[data-setor="CONFEITARIA"] .form-group select,
+body.tem-setor[data-setor="CONFEITARIA"] .form-group textarea{
+  background:rgba(255,253,248,.72)!important;
+}
+body.tem-setor[data-setor="CONFEITARIA"] .qty-val-input{background:rgba(255,253,248,.82)!important}
+body.tem-setor[data-setor="CONFEITARIA"] .summary-count{background:rgba(247,234,208,.72)!important}
+body.tem-setor[data-setor="CONFEITARIA"] .action-bar{background:rgba(255,248,236,.68)!important}
+body.tem-setor[data-setor="CONFEITARIA"] .info-banner,
+body.tem-setor[data-setor="CONFEITARIA"] .warn-banner{background:rgba(255,248,236,.72)!important}
+body[data-setor="CONFEITARIA"] #reqSearchBox{background:rgba(255,248,236,.74)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body[data-setor="CONFEITARIA"] #mobileReqBar{background:rgba(255,248,236,.82)!important}
+body.tem-setor[data-setor="CONFEITARIA"] .req-sub-logo-row{
+  background:linear-gradient(100deg,rgba(46,27,19,.88),rgba(91,52,39,.84) 55%,rgba(185,133,47,.82) 125%)!important;
+}
+
+/* ---- setor travado no login ---- */
+select.setor-travado{opacity:.92;cursor:not-allowed;font-weight:800}
+.setor-lock-hint{font-size:.68rem;font-weight:700;color:#b45309;margin-top:5px;line-height:1.35}
+body.tem-setor .setor-lock-hint{color:#fbbf24}
+body.tem-setor[data-setor="CONFEITARIA"] .setor-lock-hint{color:#92600f}
+
+/* ---- histórico de edições (separação + operador) ---- */
+.edicao-badge{
+  display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;
+  border-radius:999px;padding:1px 8px;font-size:.68rem;font-weight:800;white-space:nowrap;
+}
+.edicoes-box{
+  background:linear-gradient(180deg,#fffbeb,#fef3c7);border:1.5px dashed #f59e0b;
+  border-radius:14px;padding:11px 13px;margin:10px 0;color:#78350f;
+}
+.edicoes-head{font-size:.74rem;font-weight:900;letter-spacing:.4px;color:#92400e;margin-bottom:7px}
+.edicao-linha{font-size:.8rem;line-height:1.45;padding:7px 0;border-top:1px solid rgba(245,158,11,.35)}
+.edicao-linha:first-of-type{border-top:none;padding-top:0}
+.edicao-alt{font-size:.79rem;margin:3px 0 0 6px;color:#92400e}
+.edicao-para{color:#b45309;font-size:.86rem}
+.edicao-novo{background:#dcfce7;color:#166534;border-radius:6px;padding:0 6px;font-size:.66rem;font-weight:800}
+.edicao-zero{background:#fee2e2;color:#991b1b;border-radius:6px;padding:0 6px;font-size:.66rem;font-weight:800}
+.edit-aviso{
+  background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:10px;
+  padding:9px 11px;font-size:.78rem;line-height:1.45;margin-top:9px;
+}
+
+/* ---- botão enviando + animação de envio ---- */
+.btn-enviar.enviando,.kn-send.enviando{opacity:.92;pointer-events:none}
+.btn-rocket{display:inline-block;animation:btnRocket .55s ease-in-out infinite alternate}
+@keyframes btnRocket{from{transform:translate(0,2px) rotate(-8deg)}to{transform:translate(3px,-4px) rotate(8deg)}}
+.envio-anim{
+  position:fixed;inset:0;z-index:10070;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .22s ease;padding:18px;
+}
+.envio-anim.on{opacity:1}
+.envio-anim .ea-card{
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  padding:24px 30px 20px;border-radius:26px;max-width:min(92vw,370px);color:#fff;
+  background:linear-gradient(165deg,rgba(30,58,138,.96),rgba(59,130,246,.94) 60%,rgba(14,165,233,.94));
+  border:1px solid rgba(255,255,255,.35);box-shadow:0 28px 80px rgba(30,58,138,.55);
+  animation:eaPop .45s cubic-bezier(.2,.9,.3,1.2) both;
+}
+@keyframes eaPop{0%{opacity:0;transform:translateY(16px) scale(.88)}100%{opacity:1;transform:none}}
+.envio-anim .ea-stage{position:relative;width:120px;height:92px;display:grid;place-items:center}
+.envio-anim .ea-rocket{font-size:3.4rem;animation:eaFly 1.15s cubic-bezier(.3,.7,.3,1) both;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
+@keyframes eaFly{
+  0%{transform:translate(-34px,26px) rotate(-18deg) scale(.7);opacity:0}
+  25%{opacity:1}
+  70%{transform:translate(26px,-24px) rotate(14deg) scale(1.08);opacity:1}
+  100%{transform:translate(44px,-40px) rotate(20deg) scale(.9);opacity:0}
+}
+.envio-anim .ea-trail{
+  position:absolute;left:16px;bottom:14px;width:74px;height:6px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,#fde68a,#fb923c);
+  transform:rotate(-38deg);transform-origin:left center;opacity:0;
+  animation:eaTrail 1.15s ease-out both;
+}
+@keyframes eaTrail{0%{opacity:0;transform:rotate(-38deg) scaleX(.2)}35%{opacity:.95}100%{opacity:0;transform:rotate(-38deg) scaleX(1.15)}}
+.envio-anim .ea-check{
+  position:absolute;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+  font-size:1.7rem;font-weight:900;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);
+  box-shadow:0 12px 28px rgba(34,197,94,.55),0 0 0 7px rgba(255,255,255,.14);
+  animation:eaCheck .5s cubic-bezier(.2,.9,.3,1.5) .78s both;
+}
+@keyframes eaCheck{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}
+.envio-anim .ea-dots i{
+  position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:50%;opacity:0;
+  animation:eaDot .85s cubic-bezier(.15,.7,.3,1) both;
+}
+@keyframes eaDot{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1)}}
+.envio-anim .ea-title{font-size:1.08rem;font-weight:900}
+.envio-anim .ea-sub{font-size:.78rem;font-weight:600;color:rgba(255,255,255,.85);line-height:1.4}
+
+/* ---- boas-vindas temática do setor ---- */
+.boas-vindas{
+  position:fixed;inset:0;z-index:10065;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .3s ease;padding:18px;
+}
+.boas-vindas.on{opacity:1}
+.boas-vindas .bv-card{
+  display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  padding:24px 34px 20px;border-radius:28px;max-width:min(92vw,380px);
+  border:2px solid rgba(255,255,255,.6);box-shadow:0 28px 80px rgba(0,0,0,.38);
+  animation:bvPop .5s cubic-bezier(.2,.9,.3,1.25) both;
+}
+@keyframes bvPop{0%{opacity:0;transform:translateY(20px) scale(.86)}60%{opacity:1;transform:translateY(0) scale(1.03)}100%{transform:none}}
+.boas-vindas .bv-stage{position:relative;width:150px;height:118px;display:grid;place-items:center}
+.boas-vindas .bv-ico{font-size:4.3rem;line-height:1;animation:bvBounce 1s cubic-bezier(.3,.8,.3,1.2) both;filter:drop-shadow(0 12px 18px rgba(0,0,0,.22))}
+@keyframes bvBounce{
+  0%{transform:translateY(26px) scale(.6) rotate(-10deg);opacity:0}
+  45%{transform:translateY(-14px) scale(1.12) rotate(5deg);opacity:1}
+  70%{transform:translateY(4px) scale(.97) rotate(-2deg)}
+  100%{transform:none;opacity:1}
+}
+.boas-vindas .bv-ring{
+  position:absolute;width:92px;height:92px;border-radius:50%;border:3px solid;
+  animation:bvRing 1.1s ease-out .15s both;
+}
+@keyframes bvRing{0%{transform:scale(.55);opacity:.85}100%{transform:scale(1.65);opacity:0}}
+.boas-vindas .bv-sat{position:absolute;font-size:1.45rem;animation:bvSat .9s cubic-bezier(.2,.9,.3,1.4) both}
+.boas-vindas .bv-sat-0{top:2px;left:8px;animation-delay:.28s}
+.boas-vindas .bv-sat-1{top:0;right:8px;animation-delay:.4s}
+.boas-vindas .bv-sat-2{bottom:4px;left:2px;animation-delay:.52s}
+.boas-vindas .bv-sat-3{bottom:6px;right:2px;animation-delay:.64s}
+@keyframes bvSat{0%{transform:scale(0) rotate(-40deg);opacity:0}70%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:none;opacity:1}}
+.boas-vindas .bv-sparks i{
+  position:absolute;top:50%;left:50%;width:7px;height:7px;border-radius:50%;opacity:0;
+  animation:eaDot .95s cubic-bezier(.15,.7,.3,1) both;
+}
+.boas-vindas .bv-title{font-size:1.22rem;font-weight:900;letter-spacing:.2px}
+.boas-vindas .bv-sub{font-size:.85rem;font-weight:600;opacity:.85}
+
+/* ---- conferência alegre ---- */
+#modalConferencia .modal{border-radius:22px;overflow:hidden}
+.conf-hero{
+  display:flex;gap:13px;align-items:center;border-radius:18px;padding:15px 16px;margin-bottom:11px;color:#fff;
+  background:linear-gradient(120deg,#7c3aed,#db2777 55%,#f59e0b);
+  box-shadow:0 14px 34px rgba(219,39,119,.32);
+}
+.conf-hero-ico{font-size:2.5rem;line-height:1;animation:confHeroBob 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+@keyframes confHeroBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.conf-hero-txt{display:flex;flex-direction:column;gap:2px;font-size:.8rem;line-height:1.4;min-width:0}
+.conf-hero-txt b:first-child{font-size:1.02rem}
+.conf-hero-txt span{opacity:.94}
+.conf-progress{height:13px;border-radius:999px;background:#ede9fe;overflow:hidden;margin:0 0 12px;border:1px solid #ddd6fe}
+.conf-progress span{
+  display:block;height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(90deg,#22c55e,#84cc16,#facc15);box-shadow:0 0 12px rgba(34,197,94,.55);
+}
+.conf-resumo-alegre .cr{border-radius:14px;padding:11px 8px;border:1.5px solid transparent}
+.conf-resumo-alegre .cr-total{background:#ede9fe;border-color:#c4b5fd}
+.conf-resumo-alegre .cr-ok{background:#dcfce7;border-color:#86efac}
+.conf-resumo-alegre .cr-no{background:#fee2e2;border-color:#fca5a5}
+.conf-resumo-alegre .cr-pend{background:#ffedd5;border-color:#fdba74}
+.conf-dica{
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px dashed #f59e0b;border-radius:14px;
+  padding:11px 13px;font-size:.8rem;color:#92400e;line-height:1.5;margin-bottom:12px;
+}
+#modalConferencia .conf-item{
+  align-items:center;border:1.5px solid #e5e7eb;border-radius:16px;padding:11px 12px;margin-bottom:9px;
+  background:#fff;transition:background .25s,border-color .25s,transform .15s;
+}
+#modalConferencia .conf-item.conf-done{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-color:#22c55e}
+#modalConferencia .conf-item.conf-pop{animation:confPop .4s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes confPop{0%{transform:scale(.985)}55%{transform:scale(1.018)}100%{transform:none}}
+.conf-ok-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0;
+  width:58px;min-height:58px;border-radius:16px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(160deg,#f8fafc,#e2e8f0);border:2px dashed #94a3b8;color:#475569;
+  transition:background .25s,border-color .25s,color .25s,transform .12s;
+}
+.conf-ok-btn:active{transform:scale(.93)}
+.conf-ok-btn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.conf-ok-ico{font-size:1.35rem;line-height:1.1}
+.conf-ok-txt{font-size:.66rem;font-weight:900;letter-spacing:.6px}
+.conf-item.conf-done .conf-ok-btn{
+  background:linear-gradient(160deg,#22c55e,#15803d);border:2px solid #15803d;color:#fff;
+  box-shadow:0 8px 20px rgba(34,197,94,.42);
+}
+#modalConferencia .conf-check-all{
+  background:linear-gradient(135deg,#ede9fe,#fce7f3);border:1.5px dashed #a78bfa;color:#5b21b6;border-radius:16px;
+}
+#modalConferencia .conf-btn-concluir{font-size:.95rem;padding:14px 16px;border-radius:14px}
+#modalConferencia .conf-btn-concluir.conf-pronto{animation:confPronto 1.1s ease-in-out infinite}
+@keyframes confPronto{0%,100%{transform:scale(1);box-shadow:0 8px 22px rgba(34,197,94,.4)}50%{transform:scale(1.03);box-shadow:0 12px 30px rgba(34,197,94,.6)}}
+
+@media (prefers-reduced-motion:reduce){
+  .btn-rocket,.envio-anim .ea-card,.envio-anim .ea-rocket,.envio-anim .ea-check,
+  .boas-vindas .bv-card,.boas-vindas .bv-ico,.boas-vindas .bv-sat,.boas-vindas .bv-ring,
+  .conf-hero-ico,#modalConferencia .conf-item.conf-pop,#modalConferencia .conf-btn-concluir.conf-pronto{animation:none!important}
+}
+@media print{.envio-anim,.boas-vindas,.toast{display:none!important}}
+</style>
 
 </body>
 </html>
