@@ -3,7 +3,7 @@
    - Sempre busca a versão nova quando ONLINE (network-first no HTML)
    - Ativa a nova versão imediatamente (skipWaiting) para forçar atualização
 */
-const CACHE = 'req-elton-offline-v11';
+const CACHE = 'req-elton-offline-v12-3-21-0';
 const CORE = [
   './',
   './index.html',
@@ -59,7 +59,6 @@ self.addEventListener('fetch', e => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
 
-  // SDK do Firebase (gstatic) — cache-first (essencial para abrir offline)
   if (url.hostname === 'www.gstatic.com' && url.pathname.indexOf('/firebasejs/') !== -1) {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
@@ -74,13 +73,11 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Outras origens (Firebase RTDB, etc.) passam direto pela rede
   if (url.origin !== location.origin) return;
 
   const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1;
   if (isHTML) { e.respondWith(networkFirstHTML(req)); return; }
 
-  // Estáticos mesmo domínio — cache-first com revalidação em background
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req);
