@@ -4,14 +4,14 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.2-20261230">
+<meta name="app-build" content="3.25.3-20261230">
 <script>
-/* v3.25.2 — reset único de logins salvos neste aparelho.
+/* v3.25.3 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
   try {
-    var token = 'reqElton_loginReset_v3_25_2';
+    var token = 'reqElton_loginReset_v3_25_3';
     if (localStorage.getItem(token)) return;
     ['reqElton_sessao','reqElton_usuarios','reqElton_recentes_setor'].forEach(function(k){
       try { localStorage.removeItem(k); } catch(e) {}
@@ -19,7 +19,7 @@
     try { sessionStorage.removeItem('reqElton_build_ok'); } catch(e) {}
     try { sessionStorage.removeItem('reqElton_swReloadTs'); } catch(e) {}
     localStorage.setItem(token, new Date().toISOString());
-    window.__reqEltonLoginResetV3252 = true;
+    window.__reqEltonLoginResetV3253 = true;
   } catch(e) {}
 })();
 </script>
@@ -459,8 +459,9 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
 .sub-chip{display:inline-block;background:#e8eaf6;color:#1a237e;border-radius:6px;padding:1px 6px;font-size:.64rem;font-weight:800;margin-right:6px}
 
 /* ===== ALERTA INSISTENTE DE RETIRADA ===== */
-#retiradaAlerta{position:fixed;left:0;right:0;top:0;z-index:99998;background:linear-gradient(135deg,#c62828,#ef5350);color:#fff;padding:13px 15px;display:none;align-items:center;gap:11px;box-shadow:0 6px 28px rgba(198,40,40,.55)}
-#retiradaAlerta.show{display:flex;animation:slideDown .4s ease}
+#retiradaAlerta{position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));top:auto;z-index:950;border-radius:16px;background:linear-gradient(135deg,#c62828,#ef5350);color:#fff;padding:13px 15px;display:none;align-items:center;gap:11px;box-shadow:0 6px 28px rgba(198,40,40,.55)}
+#retiradaAlerta.show{display:flex}
+#retiradaAlerta.discreto{background:linear-gradient(135deg,#ef6c00,#ffa726);box-shadow:0 6px 24px rgba(239,108,0,.45)}
 #retiradaAlerta.pulsando{animation:alarmePulse 1s infinite}
 @keyframes alarmePulse{0%,100%{box-shadow:0 6px 24px rgba(198,40,40,.45)}50%{box-shadow:0 6px 42px rgba(198,40,40,.95)}}
 .retirada-emoji{font-size:1.8rem;display:inline-block}
@@ -1665,7 +1666,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.2 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.3 · faça um novo login</div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
     <div class="login-mode-toggle">
@@ -2923,7 +2924,7 @@ function renderAlertasEstoque(){
   const pend = getAlertasEstoquePendentes();
   if (b) {
     if ((isMaster || isLogistica) && pend.length) {
-      b.classList.add('show','pulsando');
+      b.classList.add('show','pulsando'); b.classList.remove('discreto');
       b.innerHTML = `<div class="retirada-emoji">🚨</div>
         <div style="flex:1">
           <div style="font-weight:900;font-size:.95rem">ALERTA DE ESTOQUE (${pend.length})</div>
@@ -3052,13 +3053,13 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now()
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.3'
     }));
   } catch(e) {}
 }
 function limparSessao(){ try { localStorage.removeItem(SESSION_KEY); } catch(e) {} }
-function aplicarResetLoginV3251(){
-  if (!window.__reqEltonLoginResetV3252) return;
+function aplicarResetLoginV3251(forcar){
+  if (!forcar && !window.__reqEltonLoginResetV3253) return;
   usuarioAtual = null; setorUsuario = null; isMaster = false; isLogistica = false;
   ['loginNome','loginMasterSenha','loginLogNome','loginLogSenha'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
@@ -3075,11 +3076,12 @@ function aplicarResetLoginV3251(){
   const header = document.getElementById('appHeader'); if (header) header.style.display = 'none';
 }
 function tentarAutoLogin(){
-  if (window.__reqEltonLoginResetV3252) { aplicarResetLoginV3251(); return; }
+  if (window.__reqEltonLoginResetV3253) { aplicarResetLoginV3251(true); return; }
   if (usuarioAtual) return;
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
+  if (sess.versao !== '3.25.3') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -7785,7 +7787,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.2'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.3'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -8580,8 +8582,8 @@ function _confResumo(req){
 // outro nome do mesmo setor NÃO fica bloqueado e consegue abrir e
 // concluir a conferência normalmente (conferenciaPendenteSetor).
 function _ehMinhaRequisicao(r){
-  if (!r || !usuarioAtual) return false;
-  if (normalizarNome(r.requisitante) === normalizarNome(usuarioAtual)) return true;
+  if (!r || !usuarioAtual || !normalizarNome(usuarioAtual)) return false;
+  if (normalizarNome(r.requisitante) && normalizarNome(r.requisitante) === normalizarNome(usuarioAtual)) return true;
   // Cozinha multi sub-setor: requisitante pode vir "GRELHADOS: NOME · GERAL: OUTRO"
   if (r.subSetores && Object.values(r.subSetores).some(x => normalizarNome(x.requisitante||'') === normalizarNome(usuarioAtual))) return true;
   return String(r.requisitante||'').split('·').some(parte => {
@@ -8901,7 +8903,8 @@ function verificarAlarmeRetirada(){
   if(isMaster || !usuarioAtual){ pararAlarmeRetirada(); return; }
   _prontosIds = temConferenciaPendente();
   atualizarBloqueioRequisicao();
-  if(_prontosIds.length) iniciarAlarmeRetirada(); else pararAlarmeRetirada();
+  if(_prontosIds.length) iniciarAlarmeRetirada();
+  else { pararAlarmeRetirada(); mostrarAvisoConferenciaSetor(); }
   // 🔒 TELA AUTOMÁTICA E PERSISTENTE: enquanto houver conferência pendente, a tela reabre sozinha se estiver fechada
   const idPend = _prontosIds[0];
   if(idPend){
@@ -8930,9 +8933,22 @@ function _notificarDispositivoConferencia(){
     }
   }catch(e){}
 }
+function mostrarAvisoConferenciaSetor(){
+  const pend = conferenciaPendenteSetor();
+  const b=document.getElementById('retiradaAlerta'); if(!b || !pend.length) return;
+  if(sessionStorage.getItem('reqElton_confAvisoFechado')==='1') return;
+  b.classList.add('show','discreto'); b.classList.remove('pulsando');
+  b.innerHTML=`<div class="retirada-emoji">🔍</div>
+    <div style="flex:1">
+      <div style="font-weight:900;font-size:.92rem">Conferência pendente no setor</div>
+      <div style="font-size:.76rem;opacity:.95">${pend.length} pedido(s) aguardando conferência. Você não está bloqueado e pode conferir se quiser.</div>
+    </div>
+    <button onclick="abrirConferencia('${pend[0]}')" style="background:#fff;color:#e65100;border:none;border-radius:10px;padding:10px 12px;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap">Conferir</button>
+    <button onclick="sessionStorage.setItem('reqElton_confAvisoFechado','1');document.getElementById('retiradaAlerta').classList.remove('show','discreto')" aria-label="Fechar aviso" style="background:rgba(255,255,255,.25);color:#fff;border:none;border-radius:10px;padding:10px 12px;font-weight:800;cursor:pointer">✕</button>`;
+}
 function iniciarAlarmeRetirada(){
   const b=document.getElementById('retiradaAlerta'); if(!b) return;
-  b.classList.add('show','pulsando');
+  b.classList.add('show','pulsando'); b.classList.remove('discreto');
   b.innerHTML=`<div class="retirada-emoji">🔍</div>
     <div style="flex:1">
       <div style="font-weight:900;font-size:.98rem">CONFERÊNCIA OBRIGATÓRIA!</div>
@@ -8951,7 +8967,7 @@ function iniciarAlarmeRetirada(){
 }
 function pararAlarmeRetirada(){
   const b=document.getElementById('retiradaAlerta');
-  if(b){ b.classList.remove('show','pulsando'); b.innerHTML=''; }
+  if(b){ b.classList.remove('show','pulsando','discreto'); b.innerHTML=''; }
   if(_alarmeTimer){ clearInterval(_alarmeTimer); _alarmeTimer=null; }
   _prontosIds=[];
 }
@@ -9446,7 +9462,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.2', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.3', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9474,12 +9490,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.2');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.3');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.2');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.3');
     });
   });
 }
@@ -9566,7 +9582,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.2-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.3-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
