@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.24.0-20261219">
+<meta name="app-build" content="3.25.0-20261230">
 <meta name="description" content="Sistema de Requisição, Contagem, Recebimento, Devolução e Estoque — por Elton Miranda.">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -498,6 +498,24 @@ body.tem-setor .req-card{border-left-color:var(--setor-cor,#1a237e)!important}
 .conf-resumo .cr span{font-size:.68rem;color:#666}
 .conf-check-all{display:flex;align-items:center;gap:10px;background:#eef1fb;border-radius:12px;padding:12px;margin:12px 0;font-size:.85rem;font-weight:700;cursor:pointer}
 .conf-check-all input{width:22px;height:22px;accent-color:#1a237e}
+/* v3.25 — conferência no celular: modal ocupa a tela, só a lista rola
+   por dentro e o botão de concluir fica FIXO no rodapé, sempre alcançável */
+#modalConferencia{padding:0;align-items:stretch;justify-content:center}
+#modalConferencia .modal{display:flex;flex-direction:column;width:100%;max-width:620px;height:100dvh;max-height:100dvh;border-radius:0;overflow:hidden;margin:0 auto}
+#modalConferencia .modal-header{flex-shrink:0}
+#modalConferencia .modal-close{width:44px;height:44px;font-size:1.1rem}
+#confBody{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.conf-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 16px 8px}
+.conf-footer{flex-shrink:0;background:#fff;border-top:2px solid #e3e7f2;box-shadow:0 -6px 18px rgba(20,30,70,.10);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.conf-footer .conf-btn-concluir{min-height:56px;font-size:1rem;font-weight:900;border-radius:14px}
+.conf-footer .btn{min-height:52px}
+#modalConferencia .conf-item{min-height:56px}
+#modalConferencia .conf-ok-btn{min-width:56px;min-height:52px}
+body.conf-aberta{overflow:hidden}
+@media (min-width:700px){
+  #modalConferencia{padding:16px;align-items:center}
+  #modalConferencia .modal{height:auto;max-height:94dvh;border-radius:20px}
+}
 
 
 /* ===== CONTAGEM: CATEGORIAS / OBSERVAÇÕES ===== */
@@ -1725,6 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   <button class="nav-tab active" onclick="showPage('master-req')" id="tab-master-req">📋 Requisições <span class="tab-badge" id="badge-req" style="display:none">0</span></button>
   <button class="nav-tab" id="tab-master-produtos" onclick="showPage('master-produtos')">📦 Produtos</button>
   <button class="nav-tab" onclick="showPage('master-contagem')" id="tab-master-contagem">📊 Contagem</button>
+  <button class="nav-tab" onclick="showPage('fim-ano')" id="tab-fim-ano-master">🎆 Inventário Fim de Ano</button>
   <button class="nav-tab" onclick="openPlanilhaBar()" id="tab-bar-planilha-master">🍸 Planilha Bar</button>
   <button class="nav-tab" onclick="showPage('master-estoque')" id="tab-master-estoque">🏪 Estoque</button>
   <button class="nav-tab" onclick="showPage('master-devolucoes')" id="tab-master-devolucoes">↩️ Devoluções</button>
@@ -1746,6 +1765,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   <button class="nav-tab" onclick="showPage('func-status')" id="tab-func-status">📬 Rastrear <span class="tab-badge" id="badge-func-status" style="display:none">!</span></button>
   <button class="nav-tab" onclick="showPage('recebimento')" id="tab-recebimento-func">📥 Recebimento</button>
   <button class="nav-tab" onclick="showPage('func-contagem')" id="tab-func-contagem">📊 Contagem</button>
+  <button class="nav-tab" onclick="showPage('fim-ano')" id="tab-fim-ano">🎆 Inventário Fim de Ano</button>
   <button class="nav-tab" onclick="openPlanilhaBar()" id="tab-bar-planilha" style="display:none">🍸 Planilha Bar</button>
   <button class="nav-tab" onclick="showPage('func-devolucao')" id="tab-func-devolucao" style="display:none">↩️ Devolução Estoque</button>
   </div>
@@ -1830,6 +1850,10 @@ body.tem-setor[data-setor="COZINHA"] .card{
         <input type="text" id="mContagemData" readonly>
       </div>
     </div>
+  </div>
+  <div class="bar-planilha-banner no-print">
+    <div><strong>🎆 Inventário de Fim de Ano</strong><span>Contagem especial aberta para todos os setores e para o ESTOQUE.</span></div>
+    <button type="button" onclick="showPage('fim-ano')">Abrir</button>
   </div>
   <div id="mBarPlanilhaBanner" class="bar-planilha-banner no-print" style="display:none">
     <div><strong>🍸 Planilha do Bar</strong><span>Mesma ordem e colunas da planilha do chefe. Salva sozinha ao digitar.</span></div>
@@ -2326,6 +2350,10 @@ body.tem-setor[data-setor="COZINHA"] .card{
       </div>
     </div>
   </div>
+  <div class="bar-planilha-banner no-print">
+    <div><strong>🎆 Inventário de Fim de Ano</strong><span>Contagem especial aberta para todos os setores e para o ESTOQUE.</span></div>
+    <button type="button" onclick="showPage('fim-ano')">Abrir</button>
+  </div>
   <div id="fBarPlanilhaBanner" class="bar-planilha-banner no-print" style="display:none">
     <div><strong>🍸 Planilha do Bar</strong><span>Mesma ordem e colunas da planilha do chefe. Salva sozinha ao digitar.</span></div>
     <button type="button" onclick="openPlanilhaBar()">Abrir planilha</button>
@@ -2336,6 +2364,49 @@ body.tem-setor[data-setor="COZINHA"] .card{
     <button class="btn btn-success" onclick="gerarPDFContagem('func')">📄 PDF</button>
     <button class="btn btn-accent" onclick="enviarContagem()">🚀 Enviar para Elton</button>
     <button class="btn btn-secondary" onclick="fLimparContagem()">🗑️ Limpar</button>
+  </div>
+</div>
+
+<!-- 🎆 CONTAGEM ESPECIAL — INVENTÁRIO DE FIM DE ANO (todos os setores + ESTOQUE) -->
+<div class="page" id="page-fim-ano">
+  <div class="card" style="margin-top:16px">
+    <div class="card-header" style="background:linear-gradient(120deg,#4a148c,#ad1457,#ef6c00)">🎆 INVENTÁRIO DE FIM DE ANO</div>
+    <div style="padding:12px 16px 4px;font-size:.85rem;line-height:1.55">
+      Contagem especial de fechamento do ano, aberta para <b>todos os setores</b> e também para o <b>ESTOQUE</b> (todos os produtos).
+      Ela fica <b>separada</b> da contagem normal — não apaga nem mistura com a semanal/mensal.
+      Preencha as quantidades e toque em <b>Enviar Inventário</b>: vai sincronizado para o Elton com setor, quem contou e data.
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Setor</label>
+        <select id="aContagemSetor" onchange="loadFimAno()">
+          <option value="ESTOQUE">🏪 ESTOQUE (todos os produtos)</option>
+          <option value="MASSARIA">MASSARIA</option>
+          <option value="LIMPEZA">LIMPEZA</option>
+          <option value="CONFEITARIA">CONFEITARIA</option>
+          <option value="BAR">BAR</option>
+          <option value="COZINHA">COZINHA</option>
+        </select>
+      </div>
+      <div class="form-group" id="aContagemSubWrap" style="display:none">
+        <label>Sub-setor da Cozinha</label>
+        <select id="aContagemSub" onchange="loadFimAno()"></select>
+      </div>
+      <div class="form-group">
+        <label>Quem está contando</label>
+        <input type="text" id="aContagemResp" placeholder="Seu nome">
+      </div>
+      <div class="form-group">
+        <label>Data</label>
+        <input type="text" id="aContagemData" readonly>
+      </div>
+    </div>
+  </div>
+  <div id="aContagemArea"><div class="empty"><div class="icon">🎆</div><p>Selecione o setor</p></div></div>
+  <div class="action-bar no-print" id="aContagemActionBar" style="display:none">
+    <button class="btn btn-success" onclick="gerarPDFContagem('ano')">📄 PDF</button>
+    <button class="btn btn-accent" onclick="enviarFimAno()">🎆 Enviar Inventário</button>
+    <button class="btn btn-secondary" onclick="limparFimAno()">🗑️ Limpar</button>
   </div>
 </div>
 
@@ -2667,6 +2738,21 @@ function _normSub(s){
 function _isRefeitorioSub(sub){ return _normSub(sub) === 'REFEITORIO'; }
 function getCatalogoSetor(setor, sub){
   if (setor === 'COZINHA' && _isRefeitorioSub(sub)) return DATA.REFEITORIO || [];
+  if (setor === 'ESTOQUE') {
+    // Contagem do estoque: todos os produtos de todos os setores,
+    // sem repetir o mesmo produto, agrupados por setor de origem.
+    const vistos = new Set(); const out = [];
+    ['COZINHA','REFEITORIO','MASSARIA','CONFEITARIA','BAR','LIMPEZA'].forEach(st => {
+      (DATA[st] || []).forEach(cat => {
+        const itens = (cat.itens || []).filter(it => {
+          const k = it.cod + '_' + it.nome.replace(/[^a-zA-Z0-9]/g,'');
+          if (vistos.has(k)) return false; vistos.add(k); return true;
+        });
+        if (itens.length) out.push({categoria: st + ' · ' + cat.categoria, itens});
+      });
+    });
+    return out;
+  }
   return DATA[setor] || [];
 }
 // Catálogo combinado para localizar itens de uma requisição salva (COZINHA + REFEITÓRIO)
@@ -4868,10 +4954,11 @@ function renderFuncReqStatus() {
   if (!area) return;
 
   // 🔍 CONFERÊNCIA EM DESTAQUE — aparece ANTES do espelho
-  const _pendConf = temConferenciaPendente();
+  const _pendConf = conferenciaPendenteSetor();
+  const _minhaConf = temConferenciaPendente().length > 0;
   const _confBanner = _pendConf.length ? `<div class="conf-banner" style="margin:0 0 12px">
       <div class="conf-ic">🔍</div>
-      <div style="flex:1"><b>CONFERÊNCIA OBRIGATÓRIA DO SETOR</b><span>Este setor tem ${_pendConf.length} requisição(ões) retirada(s) para conferir. Confira os itens, informe as quantidades conferidas e conclua para liberar novas requisições.</span></div>
+      <div style="flex:1"><b>${_minhaConf ? 'CONFERÊNCIA OBRIGATÓRIA — SUA REQUISIÇÃO' : 'CONFERÊNCIA PENDENTE NO SETOR'}</b><span>${_minhaConf ? 'Sua requisição foi liberada para retirada. Confira os itens e conclua para liberar novas requisições suas.' : 'Há ' + _pendConf.length + ' requisição(ões) retirada(s) aguardando conferência. Você pode conferir agora — suas requisições não estão bloqueadas.'}</span></div>
       <button onclick="abrirConferencia('${_pendConf[0]}')">Conferir agora</button>
     </div>` : '';
 
@@ -5960,6 +6047,7 @@ function getTiposContagem(setor){
   return [{v:'semanal', t:'Semanal'}, {v:'mensal', t:'Mensal'}];
 }
 function contagemLabelTipo(setor, tipo){
+  if (tipo === 'fim-ano') return '🎆 INVENTÁRIO DE FIM DE ANO';
   if (setor === 'BAR' && tipo === 'planilha-bar') return 'PLANILHA DO BAR';
   if (setor === 'BAR' && (tipo === 'mensal' || tipo === 'inventario')) return 'INVENTÁRIO (início/fim do mês)';
   const t = getTiposContagem(setor).find(x => x.v === tipo);
@@ -5970,7 +6058,7 @@ function getCatsContagem(setor, tipo, sub){
   const base = getCatalogoSetor(setor, sub);
   if (setor !== 'BAR') return _catsSemVazias(base);
   // INVENTÁRIO (ou o antigo 'mensal') = lista completa: bebidas + EMBALAGEM/LIMPEZA + HORTIFRUTI
-  if (tipo === 'inventario' || tipo === 'mensal') return base;
+  if (tipo === 'inventario' || tipo === 'mensal' || tipo === 'fim-ano') return base;
   // SEMANAL = somente a lista de bebidas do PDF, na mesma ordem
   const catsExtras = BAR_INVENTARIO_EXTRAS.map(c => c.categoria);
   return base.filter(c => !catsExtras.includes(c.categoria));
@@ -5991,7 +6079,17 @@ function _fillSubSetorSelect(selId, wrapId, setor, incluirCompleta){
 }
 function _subContagemAtual(modo, setor){
   if (setor !== 'COZINHA') return '';
-  return document.getElementById((modo === 'master' ? 'm' : 'f') + 'ContagemSub')?.value || '';
+  return document.getElementById((modo === 'master' ? 'm' : modo === 'ano' ? 'a' : 'f') + 'ContagemSub')?.value || '';
+}
+// 🎆 Contagem especial de fim de ano: guardada separada da contagem normal,
+// para nunca apagar nem misturar com a contagem semanal/mensal do setor.
+function ensureFimAno(setor){
+  if (!localState.contagemFimAno) localState.contagemFimAno = {};
+  if (!localState.contagemFimAno[setor]) localState.contagemFimAno[setor] = {resp:'', itens:{}, itensEstoque:{}, obs:''};
+  const s = localState.contagemFimAno[setor];
+  if (!s.itens) s.itens = {};
+  if (!s.itensEstoque) s.itensEstoque = {};
+  return s;
 }
 // Mapa completo (bebidas + embalagem + hortifruti) para relatórios/PDFs antigos
 function _itemMapContagemFull(setor, sub){
@@ -6033,13 +6131,13 @@ function marcarContagemSalva(modo){
   atualizarContagemResumo(modo);
 }
 function atualizarContagemResumo(modo){
-  const p = (modo === 'master' ? 'm' : 'f');
+  const p = (modo === 'master' ? 'm' : modo === 'ano' ? 'a' : 'f');
   const setor = document.getElementById(p + 'ContagemSetor')?.value;
   const el = document.getElementById(p + 'ContagemResumo');
   if (!setor || !el) return;
-  const tipo = contagemTipoAtual(modo);
+  const tipo = modo === 'ano' ? 'fim-ano' : contagemTipoAtual(modo);
   const subC = _subContagemAtual(modo, setor);
-  const s = localState.contagem?.[setor]; if (!s) return;
+  const s = modo === 'ano' ? ensureFimAno(setor) : localState.contagem?.[setor]; if (!s) return;
   let total = 0, preench = 0;
   getCatsContagem(setor, tipo, subC).forEach(c => c.itens.forEach(it => {
     total++;
@@ -6051,13 +6149,13 @@ function atualizarContagemResumo(modo){
   el.innerHTML = `✅ Itens preenchidos: <b>${preench}</b> de <b>${total}</b> · ${quando ? '💾 salvo automaticamente às <b>'+quando+'</b>' : 'as alterações são salvas automaticamente neste aparelho'}`;
 }
 function _contagemHtml(setor, modo, tipo){
-  const s = localState.contagem[setor];
+  const s = modo === 'ano' ? ensureFimAno(setor) : localState.contagem[setor];
   const isBarSetor = setor === 'BAR';
   const subC = _subContagemAtual(modo, setor);
   const cats = getCatsContagem(setor, tipo, subC);
-  const fnQ = modo === 'master' ? 'saveMasterContagemQty' : 'saveFuncContagemQty';
-  const fnE = modo === 'master' ? 'saveMasterContagemEstoque' : 'saveFuncContagemEstoque';
-  const p = modo === 'master' ? 'm' : 'f';
+  const fnQ = modo === 'master' ? 'saveMasterContagemQty' : modo === 'ano' ? 'saveAnoQty' : 'saveFuncContagemQty';
+  const fnE = modo === 'master' ? 'saveMasterContagemEstoque' : modo === 'ano' ? 'saveAnoEstoque' : 'saveFuncContagemEstoque';
+  const p = modo === 'master' ? 'm' : modo === 'ano' ? 'a' : 'f';
   const lbl1 = isBarSetor ? 'Fração (L)' : 'Setor';
   const lbl2 = isBarSetor ? 'Garrafas' : 'Estoque';
   let html = '';
@@ -6104,8 +6202,8 @@ function _contagemHtml(setor, modo, tipo){
     });
     html += '</div>';
   }
-  const obsTxt = (s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (tipo === 'semanal' ? (s.obs || '') : '');
-  const fnObs = modo === 'master' ? 'saveMasterContagemObs' : 'saveFuncContagemObs';
+  const obsTxt = modo === 'ano' ? (s.obs || '') : ((s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (tipo === 'semanal' ? (s.obs || '') : ''));
+  const fnObs = modo === 'master' ? 'saveMasterContagemObs' : modo === 'ano' ? 'saveAnoObs' : 'saveFuncContagemObs';
   html += `<div class="card" style="margin-bottom:12px">
     <div class="cat-title">📝 OBSERVAÇÕES DA CONTAGEM — ${_esc(contagemLabelTipo(setor, tipo))}</div>
     <textarea id="${p}ContagemObs" class="cont-obs" rows="4" placeholder="Escreva aqui qualquer observação: item que diminuiu, avaria, troca de marca, divergência..." oninput="${fnObs}(this.value)">${_esc(obsTxt)}</textarea>
@@ -6514,11 +6612,12 @@ function renderFuncReqItems(setor) {
   const s = localState.req[setor] || {itens:{},extras:[],unidades:{}};
   let banners = '';
   // 🔒 Banner de conferência obrigatória pendente
-  const pend = temConferenciaPendente();
+  const pend = conferenciaPendenteSetor();
   if (pend.length) {
+    const _minha = temConferenciaPendente().length > 0;
     banners += `<div class="conf-banner" style="margin:0 0 12px">
       <div class="conf-ic">🔍</div>
-      <div style="flex:1"><b>CONFERÊNCIA OBRIGATÓRIA DO SETOR</b><span>Este setor tem ${pend.length} requisição(ões) liberada(s) para retirada. Qualquer operador confere os itens atendidos e não atendidos para liberar novas requisições.</span></div>
+      <div style="flex:1"><b>${_minha ? 'CONFERÊNCIA OBRIGATÓRIA — SUA REQUISIÇÃO' : 'CONFERÊNCIA PENDENTE NO SETOR'}</b><span>${_minha ? 'Confira sua requisição liberada para retirada para poder pedir de novo.' : 'Há requisição retirada aguardando conferência. Você pode conferir agora — você não está bloqueado.'}</span></div>
       <button onclick="abrirConferencia('${pend[0]}')">Conferir agora</button>
     </div>`;
   }
@@ -7225,18 +7324,18 @@ function gerarPDFBaixas(reqId) {
 }
 
 function gerarPDFContagem(modo) {
-  const setor = modo==='master'?document.getElementById('mContagemSetor')?.value:document.getElementById('fContagemSetor')?.value;
+  const setor = modo==='master'?document.getElementById('mContagemSetor')?.value:modo==='ano'?document.getElementById('aContagemSetor')?.value:document.getElementById('fContagemSetor')?.value;
   if (!setor) { toast('Selecione setor'); return; }
-  const s = localState.contagem?.[setor]; if(!s){toast('Nenhuma contagem');return;}
+  const s = modo==='ano' ? ensureFimAno(setor) : localState.contagem?.[setor]; if(!s){toast('Nenhuma contagem');return;}
   const now=new Date(),d=now.toLocaleDateString('pt-BR'),h=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const isBarPDF = setor === 'BAR';
-  const tipo = contagemTipoAtual(modo);
+  const tipo = modo==='ano' ? 'fim-ano' : contagemTipoAtual(modo);
   const subPDF = _subContagemAtual(modo, setor);
   const tipoLabel = contagemLabelTipo(setor, tipo) + (subPDF ? ' · ' + subPDF : '');
   const cats = getCatsContagem(setor, tipo, subPDF);
   const col1PDF = isBarPDF ? 'Fração (L)' : 'Contagem Setor';
   const col2PDF = isBarPDF ? 'Garrafas' : 'Estoque';
-  const obs = (s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (s.obs || '');
+  const obs = modo==='ano' ? (s.obs || '') : ((s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (s.obs || ''));
   let rows='', n=0;
   cats.forEach(cat=>{
     rows += `<tr class="cat"><td colspan="${isBarPDF?6:5}">📦 ${_esc(cat.categoria)}</td></tr>`;
@@ -7292,6 +7391,113 @@ ${obs ? _esc(obs) : ''}
   w.document.close();
 }
 
+
+// ================================================================
+// 🎆 CONTAGEM ESPECIAL — INVENTÁRIO DE FIM DE ANO (v3.25)
+// Aberta para todos os setores e para o ESTOQUE (todos os produtos).
+// Salva sincronizada em contagens/ com tipo 'fim-ano', setor, quem
+// contou e data — sem apagar nem misturar com a contagem normal.
+// ================================================================
+function loadFimAnoPage(){
+  const sel = document.getElementById('aContagemSetor');
+  if (sel && !sel.dataset.iniciado) {
+    sel.dataset.iniciado = '1';
+    // Abre no setor do login; Master/Logística abrem no ESTOQUE.
+    sel.value = (!isMaster && !isLogistica && setorUsuario) ? setorUsuario : 'ESTOQUE';
+  }
+  loadFimAno();
+}
+function loadFimAno(){
+  const setor = document.getElementById('aContagemSetor')?.value || 'ESTOQUE';
+  const s = ensureFimAno(setor);
+  const resp = document.getElementById('aContagemResp');
+  if (resp && !resp.value) resp.value = s.resp || usuarioAtual || '';
+  _fillSubSetorSelect('aContagemSub','aContagemSubWrap', setor, true);
+  const bar = document.getElementById('aContagemActionBar');
+  if (bar) bar.style.display = 'flex';
+  document.getElementById('aContagemArea').innerHTML = _contagemHtml(setor, 'ano', 'fim-ano');
+  atualizarContagemResumo('ano');
+  try { updateClock(); } catch(e) {}
+}
+function _aplicarValorFimAno(kind, key, val){
+  const setor = document.getElementById('aContagemSetor')?.value; if (!setor) return;
+  const s = ensureFimAno(setor);
+  const n = parseQtyBR(val);
+  if (n === null) return;
+  s[kind][key] = n;
+  const resp = document.getElementById('aContagemResp');
+  if (resp) s.resp = resp.value || s.resp;
+  saveLocalState();
+  marcarContagemSalva('ano');
+}
+function saveAnoQty(key, setor, val){ _aplicarValorFimAno('itens', key, val); }
+function saveAnoEstoque(key, setor, val){ _aplicarValorFimAno('itensEstoque', key, val); }
+function saveAnoObs(v){
+  const setor = document.getElementById('aContagemSetor')?.value; if (!setor) return;
+  ensureFimAno(setor).obs = v;
+  saveLocalState(); marcarContagemSalva('ano');
+}
+function limparFimAno(){
+  const setor = document.getElementById('aContagemSetor')?.value; if (!setor) return;
+  if (!confirm('Limpar o Inventário de Fim de Ano do setor ' + setor + '? A contagem normal não é afetada.')) return;
+  const s = ensureFimAno(setor);
+  const subC = _subContagemAtual('ano', setor);
+  getCatsContagem(setor, 'fim-ano', subC).forEach(c => c.itens.forEach(it => {
+    const k = _contagemKey(it);
+    delete s.itens[k]; delete s.itensEstoque[k];
+  }));
+  s.obs = '';
+  saveLocalState(); loadFimAno();
+  toast('🗑️ Inventário de Fim de Ano de ' + setor + ' limpo');
+}
+function enviarFimAno(){
+  const setor = document.getElementById('aContagemSetor')?.value;
+  if (!setor) { toast('⚠️ Selecione o setor'); return; }
+  const s = ensureFimAno(setor);
+  const subC = _subContagemAtual('ano', setor);
+  const label = '🎆 INVENTÁRIO DE FIM DE ANO · ' + setor + (subC ? ' · ' + subC : '');
+  const allowed = new Set();
+  getCatsContagem(setor, 'fim-ano', subC).forEach(c => c.itens.forEach(it => allowed.add(_contagemKey(it))));
+  const itensFiltrados = {};
+  Object.entries(s.itens || {}).forEach(([k,v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensFiltrados[k] = v; });
+  const itensEstoqueFiltrados = {};
+  Object.entries(s.itensEstoque || {}).forEach(([k,v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensEstoqueFiltrados[k] = v; });
+  const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length;
+  if (!nPreench) { toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return; }
+  const responsavel = document.getElementById('aContagemResp')?.value || s.resp || usuarioAtual;
+  if (!confirm('Enviar o ' + label + ' com ' + nPreench + ' quantidade(s) preenchida(s), contado por ' + responsavel + '?')) return;
+  s.resp = responsavel; saveLocalState();
+  const payload = {
+    setor,
+    subSetor: subC || '',
+    tipo: 'fim-ano',
+    responsavel,
+    periodo: 'fim-ano',
+    timestamp: Date.now(),
+    data: new Date().toLocaleDateString('pt-BR'),
+    hora: new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
+    itens: itensFiltrados,
+    itensEstoque: itensEstoqueFiltrados,
+    prodProprio: [],
+    obs: s.obs || '',
+    origem: 'fim-ano'
+  };
+  _logContagemEnviada(payload);
+  const concluirA = (offline) => {
+    if (offline) { contagensSnapshot['local_' + Date.now()] = payload; try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {} }
+    if (offline) toast('📴 Offline: inventário guardado. Envia sozinho ao voltar a internet.', 4200, 'info');
+    else celebrar('Inventário de Fim de Ano enviado! 🎆', label + ' • ' + nPreench + ' quantidade(s)', {icone:'🎆', cor:'#ad1457', cor2:'#ef6c00'});
+  };
+  if (podeEnviar()) {
+    db.ref('contagens').push(payload)
+      .then(() => concluirA(false))
+      .catch(() => { enfileirarOperacao('contagens', payload); concluirA(true); });
+  } else {
+    enfileirarOperacao('contagens', payload);
+    concluirA(true);
+  }
+}
+
 // ================================================================
 // NAVEGAÇÃO
 // ================================================================
@@ -7322,6 +7528,7 @@ function showPage(id) {
   if (id === 'recebimento') { limparRecebimento(); renderRecebimentosLocais(); }
   if (id === 'master-config') { atualizarStats(); renderHistoricoLocal(); renderCfgEstoquista(); }
   if (id === 'func-status') renderFuncReqStatus();
+  if (id === 'fim-ano') loadFimAnoPage();
   if (id === 'master-produtos') renderMasterProdutos();
   if (id === 'master-relatorios') renderRelatorios();
   if (id === 'master-devolucoes') renderMasterDevolucoes();
@@ -7337,7 +7544,7 @@ function updateClock() {
   const now = new Date();
   const d = now.toLocaleDateString('pt-BR');
   const h = now.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
-  const els = ['fReqData','fContagemData','mContagemData'];
+  const els = ['fReqData','fContagemData','mContagemData','aContagemData'];
   els.forEach(id => { const el=document.getElementById(id); if(el){el.value=id.includes('Data')?d:h;}});
   const rh = document.getElementById('fReqHora'); if(rh) rh.value = h;
   const dc = document.getElementById('headerDateChip'); if(dc) dc.textContent = '📅 ' + d;
@@ -7543,7 +7750,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.24.0'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.0'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -8332,10 +8539,21 @@ function _confResumo(req){
   const pend = itens.filter(i=>i.status!=='atendido' && i.status!=='nao_atendido').length;
   return {total:itens.length, atendidos, nao, pend, itens};
 }
-// Retorna os IDs de requisições liberadas para retirada e AINDA NÃO conferidas
-// 🔒 POR SETOR: independe do operador — qualquer operador do setor vê e conclui a conferência.
-// Enquanto não confirmar, o SETOR inteiro fica bloqueado para novas requisições.
-function temConferenciaPendente(){
+// v3.25 — 🔒 BLOQUEIO SÓ DE QUEM FEZ A REQUISIÇÃO:
+// quem requisitou fica bloqueado para pedir de novo até conferir;
+// outro nome do mesmo setor NÃO fica bloqueado e consegue abrir e
+// concluir a conferência normalmente (conferenciaPendenteSetor).
+function _ehMinhaRequisicao(r){
+  if (!r || !usuarioAtual) return false;
+  if (normalizarNome(r.requisitante) === normalizarNome(usuarioAtual)) return true;
+  // Cozinha multi sub-setor: requisitante pode vir "GRELHADOS: NOME · GERAL: OUTRO"
+  if (r.subSetores && Object.values(r.subSetores).some(x => normalizarNome(x.requisitante||'') === normalizarNome(usuarioAtual))) return true;
+  return String(r.requisitante||'').split('·').some(parte => {
+    const nome = parte.includes(':') ? parte.split(':').slice(1).join(':') : parte;
+    return normalizarNome(nome) === normalizarNome(usuarioAtual);
+  });
+}
+function _conferenciasPendentesSetor(){
   if (isMaster || !usuarioAtual || !setorUsuario) return [];
   return Object.entries(reqsSnapshot)
     .filter(([id,r]) =>
@@ -8344,8 +8562,16 @@ function temConferenciaPendente(){
       r.conferenciaPendente === true &&
       !(r.conferencia && r.conferencia.concluida)
     )
-    .sort((a,b) => (a[1].timestamp||0) - (b[1].timestamp||0))
-    .map(([id])=>id);
+    .sort((a,b) => (a[1].timestamp||0) - (b[1].timestamp||0));
+}
+// IDs que BLOQUEIAM o operador atual: só as requisições que ELE fez.
+function temConferenciaPendente(){
+  return _conferenciasPendentesSetor().filter(([id,r]) => _ehMinhaRequisicao(r)).map(([id])=>id);
+}
+// IDs de conferência pendente do setor (de qualquer requisitante):
+// servem para mostrar o aviso e deixar outro nome conferir.
+function conferenciaPendenteSetor(){
+  return _conferenciasPendentesSetor().map(([id])=>id);
 }
 
 // ================================================================
@@ -8376,7 +8602,9 @@ function abrirConferencia(reqId){
   window._confQtd = {};
   _reqAllItems(req).forEach(it => { window._confQtd[it.key] = it.qty; });
   renderConferencia();
+  document.body.classList.add('conf-aberta');
   openModal('modalConferencia');
+  const _sc = document.querySelector('#confBody .conf-scroll'); if (_sc) _sc.scrollTop = 0;
 }
 function renderConferencia(){
   const reqId = _confReqId; const req = reqsSnapshot[reqId];
@@ -8406,6 +8634,7 @@ function renderConferencia(){
   }).join('');
   const hora = req.timestamp ? new Date(req.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
   box.innerHTML = `
+   <div class="conf-scroll">
     <div class="conf-hero">
       <div class="conf-hero-ico" id="confHeroIco">🎁</div>
       <div class="conf-hero-txt">
@@ -8427,12 +8656,15 @@ function renderConferencia(){
     <div id="confItems">${rows||'<div class="empty"><p>Sem itens</p></div>'}</div>
     <label class="conf-check-all"><input type="checkbox" id="confCheckAll" onchange="confMarcarTudo(this.checked)"> 🎉 Já conferi tudinho, item por item!</label>
     ${jaConf?`<div style="background:#e8f5e9;border-radius:10px;padding:10px;font-size:.8rem;color:#2e7d32;margin-bottom:10px">✅ Conferência já concluída por <b>${_esc(req.conferencia.por||'—')}</b> em ${req.conferencia.ts?new Date(req.conferencia.ts).toLocaleString('pt-BR'):'—'}.</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn btn-secondary" style="flex:1" onclick="gerarEspelhoRequisicao('${reqId}')">📄 Baixar Espelho</button>
-      ${jaConf?`<button class="btn btn-primary" style="flex:1" onclick="gerarRelatorioConferencia('${reqId}')">📄 Relatório de Conferência</button>`
-             :`<button class="btn btn-success conf-btn-concluir" style="flex:1" id="btnConcluirConf" onclick="concluirConferencia()">🔍 Concluir Conferência</button>`}
+    <p style="font-size:.72rem;color:var(--muted);margin-top:8px;text-align:center">Ao concluir, um relatório de conferência é gerado para o Elton e o requisitante é liberado para novas requisições.</p>
+   </div>
+   <div class="conf-footer">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-secondary" style="flex:1" onclick="gerarEspelhoRequisicao('${reqId}')">📄 Espelho</button>
+      ${jaConf?`<button class="btn btn-primary" style="flex:2" onclick="gerarRelatorioConferencia('${reqId}')">📄 Relatório de Conferência</button>`
+             :`<button class="btn btn-success conf-btn-concluir" style="flex:2" id="btnConcluirConf" onclick="concluirConferencia()">🔍 Concluir Conferência</button>`}
     </div>
-    <p style="font-size:.72rem;color:var(--muted);margin-top:8px;text-align:center">Ao concluir, um relatório de conferência é gerado para o Elton e a tela é liberada para novas requisições.</p>
+   </div>
   `;
   _atualizarBtnConcluir();
 }
@@ -8493,7 +8725,7 @@ function _atualizarBtnConcluir(){
   const all = document.getElementById('confCheckAll');
   if (all) all.checked = ok;
 }
-function fecharConferencia(){ closeModal('modalConferencia'); }
+function fecharConferencia(){ document.body.classList.remove('conf-aberta'); closeModal('modalConferencia'); }
 function concluirConferencia(){
   const reqId = _confReqId; const req = reqsSnapshot[reqId];
   if (!req) return;
@@ -8688,7 +8920,7 @@ function pararAlarmeRetirada(){
   _prontosIds=[];
 }
 function confirmarRetiradaPropria(){
-  const pend = temConferenciaPendente();
+  const pend = temConferenciaPendente().length ? temConferenciaPendente() : conferenciaPendenteSetor();
   if(!pend.length) return;
   abrirConferencia(pend[0]);
 }
@@ -9155,7 +9387,7 @@ function _marcarSwReload(){ try { sessionStorage.setItem('reqElton_swReloadTs', 
 if ('serviceWorker' in navigator) {
   const _haviaController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.0', { updateViaCache: 'none' }).then(reg => {
       console.log('[PWA] Service Worker registrado:', reg.scope);
 
       // Nova versão instalando -> ativa imediatamente (força atualização)
@@ -9281,7 +9513,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.24.0-20261219'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.0-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
@@ -9817,6 +10049,7 @@ body[data-setor="MASSARIA"] #reqSearchBox{background:rgba(52,24,34,.80);border-c
       {page:'func-status', label:'Rastrear', icon:'track', badge:'badge-func-status'},
       {page:'recebimento', label:'Receber', icon:'inbox'},
       {page:'func-contagem', label:'Contagem', icon:'count'},
+      {page:'fim-ano', label:'Fim de Ano', icon:'count'},
       {page:'__menu', label:'Menu', icon:'menu'}
     ],
     funcBar:[
@@ -9824,12 +10057,14 @@ body[data-setor="MASSARIA"] #reqSearchBox{background:rgba(52,24,34,.80);border-c
       {page:'func-status', label:'Rastrear', icon:'track', badge:'badge-func-status'},
       {page:'recebimento', label:'Receber', icon:'inbox'},
       {page:'bar-planilha', label:'Planilha', icon:'count'},
+      {page:'fim-ano', label:'Fim de Ano', icon:'count'},
       {page:'__menu', label:'Menu', icon:'menu'}
     ],
     master:[
       {page:'master-req', label:'Requisições', icon:'req', badge:'badge-req'},
       {page:'master-produtos', label:'Produtos', icon:'box'},
       {page:'master-estoque', label:'Estoque', icon:'stock'},
+      {page:'fim-ano', label:'Fim de Ano', icon:'count'},
       {page:'recebimento', label:'Receber', icon:'inbox'},
       {page:'__menu', label:'Menu', icon:'menu'}
     ]
