@@ -3,7 +3,7 @@
    - Sempre busca a versão nova quando ONLINE (network-first no HTML)
    - Ativa a nova versão imediatamente (skipWaiting) para forçar atualização
 */
-const CACHE = 'req-elton-v3-25-1';
+const CACHE = 'req-elton-v3-25-2';
 const CORE = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ self.addEventListener('activate', e => {
     await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: 'window' });
-    clients.forEach(c => { try { c.postMessage({ type: 'SW_UPDATED', cache: CACHE }); } catch(err) {} });
+    clients.forEach(c => { try { c.postMessage({ type: 'SW_UPDATED', cache: CACHE }); } catch(err) {} try { if (c.url && c.url.indexOf(location.origin) === 0) c.navigate(c.url); } catch(err) {} });
   })());
 });
 

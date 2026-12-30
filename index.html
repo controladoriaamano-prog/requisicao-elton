@@ -4,14 +4,14 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.1-20261230">
+<meta name="app-build" content="3.25.2-20261230">
 <script>
-/* v3.25.1 — reset único de logins salvos neste aparelho.
+/* v3.25.2 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
   try {
-    var token = 'reqElton_loginReset_v3_25_1';
+    var token = 'reqElton_loginReset_v3_25_2';
     if (localStorage.getItem(token)) return;
     ['reqElton_sessao','reqElton_usuarios','reqElton_recentes_setor'].forEach(function(k){
       try { localStorage.removeItem(k); } catch(e) {}
@@ -19,7 +19,7 @@
     try { sessionStorage.removeItem('reqElton_build_ok'); } catch(e) {}
     try { sessionStorage.removeItem('reqElton_swReloadTs'); } catch(e) {}
     localStorage.setItem(token, new Date().toISOString());
-    window.__reqEltonLoginResetV3251 = true;
+    window.__reqEltonLoginResetV3252 = true;
   } catch(e) {}
 })();
 </script>
@@ -1665,7 +1665,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.1 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.2 · faça um novo login</div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
     <div class="login-mode-toggle">
@@ -2720,7 +2720,7 @@ let funcPrimeiraExibicao = true;
 const MASTER_NAME = 'elton miranda da silva';
 const MASTER_ALIASES = ['elton miranda da silva','elton miranda','elton'];
 const MASTER_PASSWORD = '210419';
-function normalizarNome(nome){ return (nome||'').trim().toLowerCase().replace(/\s+/g,' '); }
+function normalizarNome(nome){ return (nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' '); }
 function isMasterName(nome){ return MASTER_ALIASES.includes(normalizarNome(nome)); }
 
 // ================================================================
@@ -3058,7 +3058,7 @@ function salvarSessao(nome, setor, papel){
 }
 function limparSessao(){ try { localStorage.removeItem(SESSION_KEY); } catch(e) {} }
 function aplicarResetLoginV3251(){
-  if (!window.__reqEltonLoginResetV3251) return;
+  if (!window.__reqEltonLoginResetV3252) return;
   usuarioAtual = null; setorUsuario = null; isMaster = false; isLogistica = false;
   ['loginNome','loginMasterSenha','loginLogNome','loginLogSenha'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
@@ -3075,7 +3075,7 @@ function aplicarResetLoginV3251(){
   const header = document.getElementById('appHeader'); if (header) header.style.display = 'none';
 }
 function tentarAutoLogin(){
-  if (window.__reqEltonLoginResetV3251) { aplicarResetLoginV3251(); return; }
+  if (window.__reqEltonLoginResetV3252) { aplicarResetLoginV3251(); return; }
   if (usuarioAtual) return;
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
@@ -7785,7 +7785,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.1'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.2'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9446,7 +9446,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.1', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.2', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9474,12 +9474,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.1');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.2');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.1');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.2');
     });
   });
 }
@@ -9566,7 +9566,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.1-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.2-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
