@@ -1,2 +1,4 @@
 # requisicao-elton
 REQUISICAO A MANO (ELTON) REQUISICAO/CONTAGEM/RECEBIMENTO)
+
+Versao publicada: v3.25.3 (30/12/2026)
