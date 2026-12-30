@@ -3,7 +3,7 @@
    - Sempre busca a versão nova quando ONLINE (network-first no HTML)
    - Ativa a nova versão imediatamente (skipWaiting) para forçar atualização
 */
-const CACHE = 'req-elton-v3-25-0';
+const CACHE = 'req-elton-v3-25-1';
 const CORE = [
   './',
   './index.html',
@@ -42,12 +42,15 @@ self.addEventListener('message', e => {
   }
 });
 
-async function networkFirstHTML(req) {
+async function networkFirstHTML(req, cacheKey) {
   const c = await caches.open(CACHE);
   try {
     const fresh = await fetch(req, { cache: 'no-store' });
-    if (fresh && fresh.ok) c.put('./index.html', fresh.clone());
-    return fresh;
+    if (fresh && fresh.ok) {
+      await c.put(cacheKey || './index.html', fresh.clone());
+      return fresh;
+    }
+    return (await c.match(cacheKey || './index.html')) || (await c.match('./')) || fresh;
   } catch (e) {
     return (await c.match(req)) || (await c.match('./index.html')) || (await c.match('./'));
   }
@@ -75,8 +78,13 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return;
 
-  const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1;
+  const isHTML = req.mode === 'navigate'
+    || (req.headers.get('accept') || '').indexOf('text/html') !== -1
+    || req.headers.get('x-reqelton-build-check') === '1'
+    || url.pathname.endsWith('/index.html')
+    || url.pathname.endsWith('/');
   if (isHTML) { e.respondWith(networkFirstHTML(req)); return; }
+  if (url.pathname.endsWith('/manifest.json')) { e.respondWith(networkFirstHTML(req, './manifest.json')); return; }
 
   e.respondWith((async () => {
     const c = await caches.open(CACHE);

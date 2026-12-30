@@ -4,7 +4,25 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.0-20261230">
+<meta name="app-build" content="3.25.1-20261230">
+<script>
+/* v3.25.1 — reset único de logins salvos neste aparelho.
+   Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
+   requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
+(function(){
+  try {
+    var token = 'reqElton_loginReset_v3_25_1';
+    if (localStorage.getItem(token)) return;
+    ['reqElton_sessao','reqElton_usuarios','reqElton_recentes_setor'].forEach(function(k){
+      try { localStorage.removeItem(k); } catch(e) {}
+    });
+    try { sessionStorage.removeItem('reqElton_build_ok'); } catch(e) {}
+    try { sessionStorage.removeItem('reqElton_swReloadTs'); } catch(e) {}
+    localStorage.setItem(token, new Date().toISOString());
+    window.__reqEltonLoginResetV3251 = true;
+  } catch(e) {}
+})();
+</script>
 <meta name="description" content="Sistema de Requisição, Contagem, Recebimento, Devolução e Estoque — por Elton Miranda.">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1647,6 +1665,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.1 · faça um novo login</div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
     <div class="login-mode-toggle">
@@ -1693,14 +1712,6 @@ body.tem-setor[data-setor="COZINHA"] .card{
 
     <button class="login-btn btn-entrar" onclick="fazerLogin()">✅ Entrar</button>
 
-    <div style="margin-top:16px">
-      <div class="divider">Acesso rápido</div>
-      <button class="recente-btn" onclick="loginRapido('ELTON MIRANDA DA SILVA')" style="background:#e8eaf6;border:2px solid #1a237e">
-        <div class="recente-avatar" style="background:#ff6f00">E</div>
-        <div style="flex:1"><div style="font-weight:700">ELTON MIRANDA DA SILVA <span class="master-badge">MASTER 👑</span></div>
-        <div style="font-size:.75rem;color:var(--muted)">Acesso ao painel de requisições</div></div>
-      </button>
-    </div>
     <div id="recentesArea" style="margin-top:8px;display:none">
       <div class="divider">Outros acessos recentes</div>
       <div id="recentesList"></div>
@@ -2959,7 +2970,13 @@ function confirmarTodosAlertasEstoque(){
 function carregarRecentes() {
   try {
     const lista = JSON.parse(localStorage.getItem('reqElton_usuarios') || '[]');
-    if (!lista.length) return;
+    if (!lista.length) {
+      const area = document.getElementById('recentesArea');
+      const list = document.getElementById('recentesList');
+      if (area) area.style.display = 'none';
+      if (list) list.innerHTML = '';
+      return;
+    }
     let mapaSetor = {};
     try { mapaSetor = JSON.parse(localStorage.getItem('reqElton_recentes_setor') || '{}'); } catch(e) {}
     document.getElementById('recentesArea').style.display = 'block';
@@ -3040,7 +3057,25 @@ function salvarSessao(nome, setor, papel){
   } catch(e) {}
 }
 function limparSessao(){ try { localStorage.removeItem(SESSION_KEY); } catch(e) {} }
+function aplicarResetLoginV3251(){
+  if (!window.__reqEltonLoginResetV3251) return;
+  usuarioAtual = null; setorUsuario = null; isMaster = false; isLogistica = false;
+  ['loginNome','loginMasterSenha','loginLogNome','loginLogSenha'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  const setor = document.getElementById('loginSetor'); if (setor) setor.value = '';
+  const setorArea = document.getElementById('setorLoginArea'); if (setorArea) setorArea.style.display = 'none';
+  const senhaArea = document.getElementById('masterSenhaArea'); if (senhaArea) senhaArea.style.display = 'none';
+  try { setLoginMode('colab'); } catch(e) {}
+  const area = document.getElementById('recentesArea');
+  const list = document.getElementById('recentesList');
+  if (area) area.style.display = 'none';
+  if (list) list.innerHTML = '';
+  const login = document.getElementById('loginScreen'); if (login) login.style.display = 'flex';
+  const header = document.getElementById('appHeader'); if (header) header.style.display = 'none';
+}
 function tentarAutoLogin(){
+  if (window.__reqEltonLoginResetV3251) { aplicarResetLoginV3251(); return; }
   if (usuarioAtual) return;
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
@@ -7750,7 +7785,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.0'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.1'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -7934,6 +7969,7 @@ function remSubsetor(i){ const subs=getSubSetores('COZINHA'); subs.splice(i,1); 
 (function init() {
   // Vai direto para o login usando as credenciais fixas
   initFirebase(FIREBASE_CONFIG);
+  aplicarResetLoginV3251();
   try { _renderLoginLogos(); } catch(e) {}
   // 💾 Se este aparelho já tinha sessão, entra automaticamente (sem pedir login de novo)
   setTimeout(tentarAutoLogin, 600);
@@ -9386,11 +9422,35 @@ function _marcarSwReload(){ try { sessionStorage.setItem('reqElton_swReloadTs', 
 
 if ('serviceWorker' in navigator) {
   const _haviaController = !!navigator.serviceWorker.controller;
+  let _swReg = null;
+  function _pedirAtualizacaoSW(){
+    if (!_swReg || navigator.onLine === false) return;
+    try {
+      if (_swReg.waiting) _swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      _swReg.update().then(() => {
+        if (_swReg.waiting) _swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }).catch(() => {});
+    } catch(e) {}
+  }
+  function _recarregarUmaVezPorBuild(chave){
+    try {
+      const k = 'reqElton_swReload_' + chave;
+      if (sessionStorage.getItem(k)) return false;
+      sessionStorage.setItem(k, '1');
+    } catch(e) {
+      if (_swReloadRecente()) return false;
+    }
+    _marcarSwReload();
+    mostrarOverlayRestart();
+    setTimeout(() => window.location.reload(), 700);
+    return true;
+  }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.1', { updateViaCache: 'none' }).then(reg => {
+      _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
+      if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
 
-      // Nova versão instalando -> ativa imediatamente (força atualização)
       reg.addEventListener('updatefound', () => {
         const newWorker = reg.installing;
         if (!newWorker) return;
@@ -9398,38 +9458,31 @@ if ('serviceWorker' in navigator) {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             console.log('[PWA] Nova versão — forçando ativação...');
             try { newWorker.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
-            if (!_swReloadRecente()) mostrarOverlayRestart();
+            mostrarOverlayRestart();
           }
         });
       });
 
-      // Verifica atualização agora e periodicamente
-      reg.update().catch(() => {});
-      setInterval(() => { if (navigator.onLine !== false) reg.update().catch(() => {}); }, 5 * 60 * 1000);
+      _pedirAtualizacaoSW();
+      setInterval(_pedirAtualizacaoSW, 60 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') _pedirAtualizacaoSW();
+      });
+      window.addEventListener('focus', _pedirAtualizacaoSW);
+      window.addEventListener('online', _pedirAtualizacaoSW);
     }).catch(err => console.warn('[PWA] SW falhou:', err));
 
-    // Mensagem do SW
     navigator.serviceWorker.addEventListener('message', e => {
-      if (e.data && e.data.type === 'SW_UPDATED' && !_swReloadRecente()) {
-        _marcarSwReload();
-        mostrarOverlayRestart();
-        setTimeout(() => window.location.reload(), 800);
+      if (e.data && e.data.type === 'SW_UPDATED') {
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.1');
       }
     });
 
-    // Quando o novo SW assume o controle -> recarrega uma única vez
-    let refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing && _haviaController && !_swReloadRecente()) {
-        refreshing = true;
-        _marcarSwReload();
-        mostrarOverlayRestart();
-        setTimeout(() => window.location.reload(), 700);
-      }
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.1');
     });
   });
 }
-
 // ================================================================
 // PROMPT DE INSTALAÇÃO PWA (Android + iOS + Desktop)
 // ================================================================
@@ -9513,18 +9566,24 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.0-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.1-20261230'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
-    fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){
+    fetch('./index.html?cb=' + Date.now(), { cache: 'no-store', headers: { 'Accept': 'text/html', 'X-ReqElton-Build-Check': '1' } }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){
       if (!t) return;
       var m = t.match(/name="app-build" content="([^"]+)"/);
       if (m && m[1] && m[1] !== BUILD && jaTentou !== m[1]) {
         // Versão nova no servidor: recarrega UMA vez para pegar o arquivo novo.
         sessionStorage.setItem('reqElton_build_ok', m[1]);
         var base = location.origin + location.pathname;
-        location.replace(base + '?v=' + Date.now());
+        var destino = base + '?v=' + Date.now();
+        // Uma única recarga por build novo, mas limpando o cache velho antes
+        // para ela não cair de novo no arquivo antigo.
+        var limpar = ('caches' in window)
+          ? caches.keys().then(function(keys){ return Promise.all(keys.map(function(k){ return caches.delete(k); })); }).catch(function(){})
+          : Promise.resolve();
+        limpar.then(function(){ location.replace(destino); });
       } else {
         // Já está na versão do servidor OU já recarregou uma vez para ela:
         // nunca recarregar de novo (era isso que fazia o app piscar sem parar).
