@@ -1,4 +1,3 @@
-# requisicao-elton
-REQUISICAO A MANO (ELTON) REQUISICAO/CONTAGEM/RECEBIMENTO)
+# REQUISIÇÃO ELTON — SYNC
 
-Versao publicada: v3.25.3 (30/12/2026)
+Publicação v3.25.3 — novo disparo em 30/12/2026 19:01 (fila do Pages travada).
