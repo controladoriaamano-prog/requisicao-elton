@@ -7314,7 +7314,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
 <script>
 /*BPO-MODULE-START*/
 /* ============================================================
-   BPO v1.4 · 02/01/2027 — Fila de notas para dar entrada + Entradas BPO + Entrada e Saída indexada + Gestão de Estoque + Conferência do Dia (módulo injetado)
+   BPO v1.5 · 02/01/2027 — Fila de notas para dar entrada + recuperação de notas sem entrada + Entradas BPO + Entrada e Saída indexada + Gestão de Estoque + Conferência do Dia (módulo injetado)
    Não altera as telas/funções existentes: só adiciona aba, seção,
    envolve goTab/importarXML e publica registro a registro no RTDB
    do Requisição (entradasBPO / bpoConfig/dePara).
@@ -7322,7 +7322,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
    ============================================================ */
 (function(){
 'use strict';
-var BPO_VERSAO='BPO v1.4 · 02/01/2027';
+var BPO_VERSAO='BPO v1.5 · 02/01/2027';
 var RTDB='https://requisicao-elton-default-rtdb.firebaseio.com';
 var DATA_INICIAL='2027-01-02'; /* contagem ESTOQUE físico 02/01/2027 = estoque inicial oficial */
 
@@ -7402,14 +7402,19 @@ function classificarNotaFila(nota,ctx){
   ctx=ctx||{}; nota=nota||{};
   var chave=String(nota.chave||'');
   var emissao=emissaoISOde(nota);
-  var lancadas=ctx.lancadas||{}, recentes=ctx.importadasRecentes||{};
+  var lancadas=ctx.lancadasNuvem||ctx.lancadas||{}, recentes=ctx.importadasRecentes||{};
+  var lancadasLocais=ctx.lancadasLocais||{};
   var lancada=!!(chave&&lancadas[chave]);
+  var pendentePublicacao=!!(chave&&!lancada&&lancadasLocais[chave]);
   var recemImportada=!!((chave&&recentes[chave])||nota.bpoImportadaEm);
   var emissaoAntiga=!!(emissao&&emissao<DATA_INICIAL);
   var cicloAtual=!!(emissao&&emissao>=DATA_INICIAL);
   if(lancada)return{naFila:false,lancada:true,recemImportada:recemImportada,
     emissaoAntiga:emissaoAntiga,cicloAtual:cicloAtual,emissao:emissao,
     motivo:'já lançada — entrada dada (fora da fila para não lançar 2 vezes)'};
+  if(pendentePublicacao)return{naFila:true,lancada:false,pendentePublicacao:true,
+    recemImportada:recemImportada,emissaoAntiga:emissaoAntiga,cicloAtual:cicloAtual,
+    emissao:emissao,motivo:'⚠️ salva neste aparelho, mas NÃO publicada na base — relacione e confirme de novo para gravar (não duplica)'};
   if(recemImportada)return{naFila:true,lancada:false,recemImportada:true,
     emissaoAntiga:emissaoAntiga,cicloAtual:cicloAtual,emissao:emissao,
     motivo:emissaoAntiga?'recém-importada — emissão antiga, confira antes de dar entrada'
@@ -7935,6 +7940,8 @@ var grupoAtual=[];          /* [{chave,nota,edits,correcao}] sendo relacionado *
 var modoCorrecao=false;     /* grupo aberto pelo botão Corrigir (entrada dada) */
 var filaSelecionadas={};    /* chave -> true (checkbox da fila) */
 var filaVisivel=[];         /* chaves visíveis na fila (após busca) */
+var recupAberta=false;      /* lista de recuperação de notas sem entrada */
+var recupSelecionadas={};   /* chave -> true (checkbox da recuperação) */
 var lancadasCache={};       /* chave -> info agrupada (entradasBPO fresco) */
 var filaBuscando=false;
 var saldoLinhas=[]; var entradasCache=[];
@@ -7996,6 +8003,15 @@ function montarAbaEsecao(){
     '<button class="bpo-btn bpo-btn-big" id="bpoRelacionar" disabled>Relacionar selecionadas (0)</button>'+
     '<div id="bpoFilaStatus" class="bpo-status"></div></div>'+
 
+    '<div class="card bpo-card"><h2 id="bpoRecupTitulo">🛟 Notas importadas sem entrada (0)</h2>'+
+    '<p class="bpo-hint">Importou XML e a nota <b>não apareceu na fila</b>? Ela está aqui: toda nota do painel <b>sem entrada gravada na base</b> '+
+    'e fora da fila (emissão antiga ou marca de importação perdida). Marque as que quer e toque em <b>Trazer para a fila</b> — '+
+    'nota com entrada já dada <b>não</b> aparece aqui e não duplica.</p>'+
+    '<div class="bpo-row"><button class="bpo-btn" id="bpoRecupMostrar">🛟 Mostrar notas importadas sem entrada</button></div>'+
+    '<div id="bpoRecup"></div>'+
+    '<button class="bpo-btn bpo-btn-big" id="bpoRecupTrazer" disabled>Trazer selecionadas para a fila (0)</button>'+
+    '<div id="bpoRecupStatus" class="bpo-status"></div></div>'+
+
     '<div class="card bpo-card" id="bpoGrupoCard"><h2>🔗 Relacionar / dar entrada no grupo</h2>'+
     '<p class="bpo-hint">Confira item a item do grupo selecionado, ajuste o fator (ex.: 2 CX × 12 = 24 UN), vincule ao produto do estoque e confirme <b>uma vez só</b> para o grupo inteiro. '+
     'Item <b>🥩 Açougue</b> não entra no estoque por aqui: vai pelo Açougue (Produção). Confirmar de novo/c corrigir <b>não duplica</b> — atualiza os mesmos registros.</p>'+
@@ -8043,6 +8059,11 @@ function montarAbaEsecao(){
     renderFila();
   });
   $('bpoAtualizarFila').addEventListener('click',function(){atualizarFila(true);});
+  $('bpoRecupMostrar').addEventListener('click',function(){
+    recupAberta=!recupAberta; renderRecuperacao();
+    if(recupAberta){var c=$('bpoRecup'); if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
+  });
+  $('bpoRecupTrazer').addEventListener('click',trazerRecuperadas);
   $('bpoRelacionar').addEventListener('click',function(){
     var chaves=Object.keys(filaSelecionadas).filter(function(k){return filaSelecionadas[k];});
     if(!chaves.length){aviso('Selecione pelo menos uma nota da fila.',true);return;}
@@ -8091,45 +8112,61 @@ function envolverImportar(){
   if(typeof window.importarXML!=='function'||window.importarXML._bpo)return;
   var orig=window.importarXML;
   window.importarXML=function(inp){
+    var qtdArquivos=(inp&&inp.files)?inp.files.length:0;
     var antes={};
     try{Object.keys(getST()&&getST().notas||{}).forEach(function(k){antes[k]=getST().notas[k];});}catch(e){}
     var r=orig.apply(this,arguments);
-    var tentativas=0;
+    if(qtdArquivos>1)aviso('📥 Importando '+qtdArquivos+' XMLs — aguardando todas as notas…');
+    /* BUG v1.4 corrigido: o lote é lido arquivo a arquivo (FileReader
+       assíncrono). Finalizar na primeira nota que aparece marcava só as
+       primeiras como recém-importadas e as demais (emissão antiga) caíam
+       fora da fila. Agora só finaliza quando o conjunto de notas fica
+       estável por ~1,5s (ou teto de 30s), marcando TODAS do lote. */
+    var tentativas=0, ultimoTotal=-1, estavel=0;
     var iv=setInterval(function(){
       tentativas++;
       var notas=(getST()&&getST().notas)||{};
       var mudou=Object.keys(notas).filter(function(k){return antes[k]!==notas[k];});
-      if(mudou.length){
-        clearInterval(iv);
-        var agora=new Date().toISOString();
-        var importadas=lsGet('bpoImportadas_v1',{});
-        mudou.forEach(function(k){
-          importadas[k]=agora;
-          try{if(notas[k])notas[k].bpoImportadaEm=agora;}catch(e){}
-        });
-        lsSet('bpoImportadas_v1',importadas);
-        try{if(typeof window.save==='function')window.save();}catch(e){}
-        atualizarFila().then(function(){
-          window.goTab('bpo');
-          var ctx=ctxFila();
-          var naFila=mudou.filter(function(k){
-            return classificarNotaFila(notas[k],ctx).naFila;});
-          var jaLancadas=mudou.length-naFila.length;
-          if(naFila.length){
-            filaSelecionadas={};
-            naFila.forEach(function(k){filaSelecionadas[k]=true;});
-            renderFila();
-            abrirGrupo(naFila,false);
-            aviso('📥 '+naFila.length+' nota(s) na fila para dar entrada — confira e confirme o grupo.'+
-              (jaLancadas?' '+jaLancadas+' já tinha(m) entrada dada e não voltou(aram) para a fila.':''));
-          }else{
-            renderFila(); renderLancadas();
-            aviso('✅ Essa nota já tem entrada dada — não voltou para a fila. Para mexer, use Corrigir em "Entrada dada".');
-            var st=$('bpoFilaStatus');
-            if(st)st.innerHTML='✅ Nota importada já lançada: ficou em <b>✅ Entrada dada</b> (correção só pelo botão Corrigir, sem duplicar).';
-          }
-        });
-      }else if(tentativas>60)clearInterval(iv);
+      if(mudou.length===ultimoTotal)estavel++; else{estavel=0; ultimoTotal=mudou.length;}
+      var pronto=(mudou.length>0&&estavel>=6)||tentativas>120;
+      if(!pronto)return;
+      clearInterval(iv);
+      if(!mudou.length){
+        aviso('Nenhuma nota nova foi importada — confira se os arquivos são XML de NF-e válidos.',true);
+        atualizarFila(); return;
+      }
+      var agora=new Date().toISOString();
+      var importadas=lsGet('bpoImportadas_v1',{});
+      mudou.forEach(function(k){
+        importadas[k]=agora;
+        try{if(notas[k])notas[k].bpoImportadaEm=agora;}catch(e){}
+      });
+      lsSet('bpoImportadas_v1',importadas);
+      try{if(typeof window.save==='function')window.save();}catch(e){}
+      atualizarFila().then(function(){
+        window.goTab('bpo');
+        var ctx=ctxFila();
+        var naFila=mudou.filter(function(k){
+          return classificarNotaFila(notas[k],ctx).naFila;});
+        var jaLancadas=mudou.length-naFila.length;
+        if(naFila.length){
+          filaSelecionadas={};
+          naFila.forEach(function(k){filaSelecionadas[k]=true;});
+          renderFila();
+          abrirGrupo(naFila,false);
+          aviso('📥 '+naFila.length+' nota(s) na fila para dar entrada — confira e confirme o grupo.'+
+            (jaLancadas?' '+jaLancadas+' já tinha(m) entrada dada e não voltou(aram) para a fila.':''));
+          var st=$('bpoFilaStatus');
+          if(st)st.innerHTML='📥 <b>'+naFila.length+' nota(s)</b> importada(s) e selecionada(s) abaixo para relacionar'+
+            (qtdArquivos?' (de '+qtdArquivos+' arquivo(s) escolhido(s))':'')+
+            '. Nada sai da fila sem entrada gravada na base.';
+        }else{
+          renderFila(); renderLancadas();
+          aviso('✅ Essa nota já tem entrada dada — não voltou para a fila. Para mexer, use Corrigir em "Entrada dada".');
+          var st2=$('bpoFilaStatus');
+          if(st2)st2.innerHTML='✅ Nota importada já lançada: ficou em <b>✅ Entrada dada</b> (correção só pelo botão Corrigir, sem duplicar).';
+        }
+      });
     },250);
     return r;
   };
@@ -8188,16 +8225,24 @@ function valorNota(n){
 /* Contexto da classificação: lançadas (nuvem fresca + cópia local + registro
    local de lançadas) e recém-importadas (marca da importação v1.4). */
 function ctxFila(){
-  var lancadas={};
-  Object.keys(lancadasCache).forEach(function(k){lancadas[k]=lancadasCache[k];});
+  var nuvem={};
+  Object.keys(lancadasCache).forEach(function(k){nuvem[k]=lancadasCache[k];});
   var locais=agruparLancadas(lsGet('bpoEntradas_v1',{}));
-  Object.keys(locais).forEach(function(k){if(!lancadas[k])lancadas[k]=locais[k];});
   var registro=lsGet('bpoLancadas_v1',{});
-  Object.keys(registro).forEach(function(k){if(!lancadas[k])lancadas[k]=registro[k];});
-  return{lancadas:lancadas,importadasRecentes:lsGet('bpoImportadas_v1',{})};
+  var lancadasLocais={};
+  Object.keys(locais).forEach(function(k){lancadasLocais[k]=locais[k];});
+  Object.keys(registro).forEach(function(k){
+    if(!lancadasLocais[k])lancadasLocais[k]=registro[k];
+    else if(!lancadasLocais[k].registros&&registro[k]){ /* mantém registros locais */ }
+  });
+  var lancadas={};
+  Object.keys(nuvem).forEach(function(k){lancadas[k]=nuvem[k];});
+  Object.keys(lancadasLocais).forEach(function(k){if(!lancadas[k])lancadas[k]=lancadasLocais[k];});
+  return{lancadas:lancadas,lancadasNuvem:nuvem,lancadasLocais:lancadasLocais,
+    importadasRecentes:lsGet('bpoImportadas_v1',{})};
 }
 function atualizarFila(mostrarAviso){
-  renderFila(); renderLancadas();
+  renderFila(); renderLancadas(); renderRecuperacao();
   if(filaBuscando)return filaBuscando;
   filaBuscando=buscarJSON('entradasBPO').then(function(d){
     filaBuscando=false;
@@ -8205,7 +8250,7 @@ function atualizarFila(mostrarAviso){
       lancadasCache=agruparLancadas(d);
       entradasCache=Object.keys(d).map(function(id){return d[id];});
     }
-    renderFila(); renderLancadas();
+    renderFila(); renderLancadas(); renderRecuperacao();
     if(mostrarAviso)aviso('Fila atualizada.');
   }).catch(function(){filaBuscando=false;});
   return filaBuscando;
@@ -8216,6 +8261,7 @@ function selosNota(cls){
   var h='';
   if(cls.cicloAtual)h+=' <span class="bpo-selo bpo-selo-ciclo">ciclo atual</span>';
   if(cls.recemImportada)h+=' <span class="bpo-selo bpo-selo-recem">recém-importada</span>';
+  if(cls.pendentePublicacao)h+=' <span class="bpo-selo bpo-selo-antiga">⚠️ não publicada — confirmar de novo</span>';
   if(cls.emissaoAntiga)h+=' <span class="bpo-selo bpo-selo-antiga">⚠️ emissão antiga — confira antes de dar entrada</span>';
   return h;
 }
@@ -8252,7 +8298,7 @@ function renderFila(){
   filaVisivel=visiveis.map(function(x){return x.chave;});
   if(!fila.length){
     box.innerHTML='<p class="bpo-hint">🎉 <b>Fila vazia</b> — nenhuma nota do ciclo atual ou recém-importada esperando entrada.'+
-      (foraArquivo?' '+foraArquivo+' nota(s) antiga(s) pré-ciclo estão fora da fila (arquivo/histórico); reimporte o XML para trazer para cá.':'')+'</p>';
+      (foraArquivo?' '+foraArquivo+' nota(s) sem entrada estão fora da fila — use <b>🛟 Notas importadas sem entrada</b> logo abaixo para trazer para cá.':'')+'</p>';
   }else if(!visiveis.length){
     box.innerHTML='<p class="bpo-hint">Nenhuma nota da fila para essa busca ('+fila.length+' na fila).</p>';
   }else{
@@ -8264,7 +8310,7 @@ function renderFila(){
         '<span class="bpo-hint" style="display:block">emissão '+esc(fmtDataCurta(x.cls.emissao))+
         ' · '+(n.itens||[]).length+' itens · <b>'+fmtR(valorNota(n))+'</b></span></span></label>';
     }).join('')+
-    (foraArquivo?'<p class="bpo-hint">'+foraArquivo+' nota(s) antiga(s) pré-ciclo fora da fila (arquivo/histórico) — reimporte o XML para trazer.</p>':'');
+    (foraArquivo?'<p class="bpo-hint">'+foraArquivo+' nota(s) sem entrada fora da fila — veja <b>🛟 Notas importadas sem entrada</b> abaixo.</p>':'');
     box.querySelectorAll('[data-fila]').forEach(function(inp){
       inp.addEventListener('change',function(){
         if(inp.checked)filaSelecionadas[inp.dataset.fila]=true;
@@ -8275,9 +8321,82 @@ function renderFila(){
   }
   atualizarBotoesFila(fila.length);
 }
+function notasSemEntrada(){
+  var notas=(getST()&&getST().notas)||{};
+  var ctx=ctxFila();
+  var lista=[];
+  Object.keys(notas).forEach(function(k){
+    var n=notas[k]; if(!n)return;
+    if(!n.chave)n=Object.assign({},n,{chave:k});
+    var cls=classificarNotaFila(n,ctx);
+    if(!cls.naFila&&!cls.lancada)lista.push({chave:k,nota:n,cls:cls});
+  });
+  lista.sort(function(a,b){
+    return String(b.cls.emissao).localeCompare(String(a.cls.emissao))||
+      String(a.nota.numero||'').localeCompare(String(b.nota.numero||''));});
+  return lista;
+}
+function renderRecuperacao(){
+  var box=$('bpoRecup'); if(!box)return;
+  var lista=notasSemEntrada();
+  var tit=$('bpoRecupTitulo');
+  if(tit)tit.textContent='🛟 Notas importadas sem entrada ('+lista.length+')';
+  var btnM=$('bpoRecupMostrar');
+  if(btnM)btnM.textContent=recupAberta?'Ocultar notas sem entrada'
+    :'🛟 Mostrar notas importadas sem entrada ('+lista.length+')';
+  var presentes={}; lista.forEach(function(x){presentes[x.chave]=1;});
+  Object.keys(recupSelecionadas).forEach(function(k){if(!presentes[k])delete recupSelecionadas[k];});
+  var nSel=Object.keys(recupSelecionadas).filter(function(k){return recupSelecionadas[k];}).length;
+  var btnT=$('bpoRecupTrazer');
+  if(btnT){btnT.textContent='Trazer selecionadas para a fila ('+nSel+')'; btnT.disabled=!nSel||!recupAberta;}
+  if(!recupAberta){box.innerHTML='';return;}
+  if(!lista.length){
+    box.innerHTML='<p class="bpo-hint">🎉 Nenhuma nota importada sem entrada — tudo que foi importado já está na fila ou com entrada dada.</p>';
+    return;
+  }
+  box.innerHTML='<p class="bpo-hint"><b>'+lista.length+' nota(s)</b> no painel sem entrada gravada e fora da fila, mais recentes primeiro. '+
+    'Marque as que você importou para dar entrada (ex.: o lote que sumiu) e toque em <b>Trazer selecionadas para a fila</b>.</p>'+
+    lista.map(function(x){
+      var n=x.nota;
+      return '<label class="bpo-fila-item"><input type="checkbox" data-recup="'+esc(x.chave)+'"'+
+        (recupSelecionadas[x.chave]?' checked':'')+'>'+
+        '<span class="bpo-fila-txt"><b>NF '+esc(n.numero||'?')+'</b> · '+esc(n.emit||'')+
+        '<span class="bpo-hint" style="display:block">emissão '+esc(fmtDataCurta(x.cls.emissao))+
+        ' · '+(n.itens||[]).length+' itens · <b>'+fmtR(valorNota(n))+'</b> · sem entrada</span></span></label>';
+    }).join('');
+  box.querySelectorAll('[data-recup]').forEach(function(inp){
+    inp.addEventListener('change',function(){
+      if(inp.checked)recupSelecionadas[inp.dataset.recup]=true;
+      else delete recupSelecionadas[inp.dataset.recup];
+      renderRecuperacao();
+    });
+  });
+}
+function trazerRecuperadas(){
+  var chaves=Object.keys(recupSelecionadas).filter(function(k){return recupSelecionadas[k];});
+  if(!chaves.length){aviso('Marque pelo menos uma nota sem entrada.',true);return;}
+  var notas=(getST()&&getST().notas)||{};
+  var agora=new Date().toISOString();
+  var importadas=lsGet('bpoImportadas_v1',{});
+  chaves.forEach(function(k){
+    importadas[k]=agora;
+    try{if(notas[k])notas[k].bpoImportadaEm=agora;}catch(e){}
+    filaSelecionadas[k]=true;
+  });
+  lsSet('bpoImportadas_v1',importadas);
+  try{if(typeof window.save==='function')window.save();}catch(e){}
+  recupSelecionadas={}; recupAberta=false;
+  renderFila(); renderRecuperacao();
+  abrirGrupo(chaves,false);
+  var st=$('bpoRecupStatus');
+  if(st)st.innerHTML='🛟 <b>'+chaves.length+' nota(s)</b> trazida(s) para a fila e selecionada(s) — confira os itens abaixo e confirme o grupo.';
+  aviso('🛟 '+chaves.length+' nota(s) de volta na fila para dar entrada.');
+  var card=$('bpoGrupoCard'); if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function renderLancadas(){
   var box=$('bpoLancadas'); if(!box)return;
-  var lancadas=ctxFila().lancadas;
+  var ctxL=ctxFila();
+  var lancadas=ctxL.lancadas;
   var lista=Object.keys(lancadas).map(function(k){return lancadas[k];})
     .sort(function(a,b){return String(b.atualizadoEm||b.criadoEm||'')
       .localeCompare(String(a.atualizadoEm||a.criadoEm||''));});
@@ -8289,7 +8408,8 @@ function renderLancadas(){
   box.innerHTML=lista.map(function(g){
     return '<div class="bpo-fila-item"><span class="bpo-fila-txt">'+
       '<b>NF '+esc(g.numeroNF||'?')+'</b> · '+esc(g.fornecedor||'')+
-      ' <span class="bpo-selo bpo-selo-dada">✅ entrada dada</span>'+
+      (ctxL.lancadasNuvem[g.chave]?' <span class="bpo-selo bpo-selo-dada">✅ entrada dada</span>'
+        :' <span class="bpo-selo bpo-selo-antiga">⚠️ só neste aparelho — não publicada, voltou para a fila</span>')+
       '<span class="bpo-hint" style="display:block">'+(g.itens||0)+' itens · <b>'+fmtR(g.valor)+'</b>'+
       ' · recebimento '+esc(fmtDataCurta(g.dataRecebimento))+
       ' · entrada em '+esc(fmtDataHora(g.atualizadoEm||g.criadoEm))+'</span></span>'+
@@ -8347,7 +8467,7 @@ function abrirGrupo(chaves,correcao){
     if(!n.chave)n=Object.assign({},n,{chave:chave});
     grupoAtual.push({chave:chave,nota:n,correcao:!!correcao,
       cls:classificarNotaFila(n,ctx),
-      edits:criarEdits(n,correcao&&g?g.registros:null)});
+      edits:criarEdits(n,g&&g.registros?g.registros:null)});
   });
   notaAtual=grupoAtual.length?grupoAtual[0].chave:null;
   edits=grupoAtual.length?grupoAtual[0].edits:[];
@@ -8457,46 +8577,65 @@ function confirmarEntrada(){
   lsSet('bpoDePara_v1',dePara);
   var btn=$('bpoConfirmar'); if(btn)btn.disabled=true;
   st.textContent='Publicando '+registros.length+' registros de '+qtdNotas+' nota(s)…';
+  var grupoEnviado=grupoAtual.slice();
   var jobs=registros.map(function(r){
     return fetch(RTDB+'/entradasBPO/'+encodeURIComponent(r.id)+'.json',
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)})
-      .then(function(resp){if(!resp.ok)throw new Error('HTTP '+resp.status);return r;});
+      .then(function(resp){if(!resp.ok)throw new Error('HTTP '+resp.status);return{ok:true,r:r};})
+      .catch(function(err){return{ok:false,r:r,erro:err};});
   });
   /* de-para também na nuvem (best-effort, não bloqueia a entrada) */
   Object.keys(dePara).forEach(function(k){
     fetch(RTDB+'/bpoConfig/dePara/'+encodeURIComponent(k)+'.json',
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(dePara[k])}).catch(function(){});
   });
-  function fecharGrupo(ok,publicado,erro){
+  Promise.all(jobs).then(function(resultados){
+    var ok=resultados.filter(function(x){return x.ok;}).map(function(x){return x.r;});
+    var falhas=resultados.filter(function(x){return !x.ok;});
     ok.forEach(function(r){locais[r.id]=r;});
     lsSet('bpoEntradas_v1',locais);
+    /* nota só sai da fila se TODOS os itens dela gravaram na base */
+    var porChave={};
+    registros.forEach(function(r){porChave[r.chave]=(porChave[r.chave]||0)+1;});
+    var okPorChave={};
+    ok.forEach(function(r){okPorChave[r.chave]=(okPorChave[r.chave]||0)+1;});
+    var completas=Object.keys(porChave).filter(function(k){return okPorChave[k]===porChave[k];});
+    var incompletas=Object.keys(porChave).filter(function(k){return okPorChave[k]!==porChave[k];});
     var registro=lsGet('bpoLancadas_v1',{});
-    var agrupadas=agruparLancadas(ok);
+    var agrupadas=agruparLancadas(ok.filter(function(r){return completas.indexOf(r.chave)>=0;}));
     Object.keys(agrupadas).forEach(function(k){
       var g=agrupadas[k]; delete g.registros; registro[k]=g;
       delete filaSelecionadas[k];
     });
+    /* incompleta NÃO é marcada como lançada: volta/continua na fila */
+    incompletas.forEach(function(k){delete registro[k]; filaSelecionadas[k]=true;});
     lsSet('bpoLancadas_v1',registro);
-    grupoAtual=[]; notaAtual=null; edits=[]; modoCorrecao=false;
-    renderItens();
     var est=ok.filter(function(r){return r.contabilizaEstoque;}).length;
     var aco=ok.length-est;
-    if(publicado){
+    if(!incompletas.length){
+      grupoAtual=[]; notaAtual=null; edits=[]; modoCorrecao=false;
+      renderItens();
       st.innerHTML='✅ '+(eraCorrecao?'Correção confirmada':'Entrada do grupo confirmada')+': <b>'+
         qtdNotas+' nota(s) · '+ok.length+' itens</b> ('+est+' no estoque'+
         (aco?', '+aco+' 🥩 pelo Açougue':'')+') · recebimento '+esc(fmtDataCurta(recebimento))+
         '. A(s) nota(s) saiu(íram) da fila e está(ão) em <b>✅ Entrada dada</b> — sem duplicar.';
       aviso('✅ '+(eraCorrecao?'Correção':'Entrada BPO')+' confirmada ('+qtdNotas+' nota(s), '+ok.length+' itens).');
     }else{
-      st.innerHTML='⚠️ Não consegui publicar no RTDB ('+esc(erro&&erro.message||erro)+'). '+
-        'A conferência ficou salva <b>neste aparelho</b> e a(s) nota(s) está(ão) em <b>✅ Entrada dada</b> aqui — '+
-        'com internet, use <b>Corrigir</b> e confirme de novo para publicar (atualiza sem duplicar).';
-      aviso('Sem publicação no RTDB — salvo neste aparelho.',true);
+      /* mantém abertas só as notas que falharam, com as edições, para tentar de novo */
+      grupoAtual=grupoEnviado.filter(function(g){return incompletas.indexOf(g.chave)>=0;});
+      notaAtual=grupoAtual.length?grupoAtual[0].chave:null;
+      edits=grupoAtual.length?grupoAtual[0].edits:[];
+      modoCorrecao=false;
+      renderItens();
+      var nfsFalha=grupoAtual.map(function(g){return 'NF '+(g.nota.numero||'?');}).join(', ');
+      var motivo=falhas.length&&falhas[0].erro?(falhas[0].erro.message||falhas[0].erro):'falha de rede';
+      st.innerHTML='⚠️ <b>'+incompletas.length+' nota(s) NÃO gravaram</b> ('+esc(nfsFalha)+' — '+esc(motivo)+'). '+
+        'Elas <b>continuam na fila e abertas aqui</b> com suas conferências — com internet, toque em <b>Confirmar</b> de novo (não duplica).'+
+        (completas.length?' As outras '+completas.length+' nota(s) gravaram e foram para ✅ Entrada dada.':'');
+      aviso('⚠️ '+incompletas.length+' nota(s) não gravaram e continuam na fila: '+nfsFalha,true);
     }
     atualizarFila(); atualizarSaldo();
-  }
-  Promise.all(jobs).then(function(ok){fecharGrupo(ok,true);})
-  .catch(function(err){fecharGrupo(registros,false,err);});
+  });
 }
 
 /* ---------- saldo / saída / produção ---------- */
