@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.9-20270102">
+<meta name="app-build" content="3.25.10-20270102">
 <script>
 /* v3.25.9 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.9 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.10 · faça um novo login</div>
     <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
@@ -1881,6 +1881,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
       Todas as requisições enviadas pelos funcionários aparecem aqui automaticamente em tempo real.<br>
       Expanda uma requisição para dar as <strong>baixas por item</strong>.
     </div>
+    <button type="button" id="btnContagensFinalizadas" onclick="abrirContagensFinalizadas()" style="display:block;width:100%;margin:12px 0;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#1b5e20,#2e7d32,#43a047);color:#fff;font-size:1.12rem;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(27,94,32,.35)">✅ CONTAGENS FINALIZADAS <span id="btnContagensFinalizadasInfo" style="display:block;font-size:.82rem;font-weight:700;opacity:.95;margin-top:4px">Toque para ver quem já enviou e quem falta hoje</span></button>
     <div id="masterAlertasEstoque"></div>
     <div class="card">
       <div class="card-header">📋 REQUISIÇÕES RECEBIDAS</div>
@@ -1900,7 +1901,8 @@ body.tem-setor[data-setor="COZINHA"] .card{
 <!-- MASTER: Contagem -->
 <div class="page" id="page-master-contagem">
   <div class="card" style="margin-top:16px">
-    <div class="card-header">📥 CONTAGENS RECEBIDAS DOS FUNCIONÁRIOS</div>
+    <div class="card-header" id="contagensFinalizadasHeader">✅ CONTAGENS FINALIZADAS</div>
+    <div id="contagensPendentesHoje" style="padding:12px 16px 4px"></div>
     <div id="masterContagensRecebidas"><div class="empty"><div class="icon">📭</div><p>Nenhuma contagem recebida ainda.</p></div></div>
     <div style="padding:10px 16px 14px;border-top:1px solid var(--border)" class="no-print">
       <button class="btn btn-success btn-block" onclick="gerarPDFContagensPorSetor()">📄 PDF Geral por Setor</button>
@@ -2513,6 +2515,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
       </div>
     </div>
   </div>
+  <button type="button" id="btnFinalizadasFimAno" onclick="abrirContagensFinalizadas()" style="display:none;width:100%;margin:12px 0;padding:16px;border:0;border-radius:16px;background:linear-gradient(120deg,#1b5e20,#2e7d32,#43a047);color:#fff;font-size:1.05rem;font-weight:900;cursor:pointer">✅ Ver CONTAGENS FINALIZADAS (quem já enviou / quem falta)</button>
   <div id="aContagemArea"><div class="empty"><div class="icon">🎆</div><p>Selecione o setor</p></div></div>
   <div class="action-bar no-print" id="aContagemActionBar" style="display:none">
     <button class="btn btn-primary" id="aBtnPP" onclick="document.getElementById('ppSecao_ano')?.scrollIntoView({behavior:'smooth',block:'start'})">🏭 Produção Própria</button>
@@ -3153,7 +3156,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.9'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.10'
     }));
   } catch(e) {}
 }
@@ -3181,7 +3184,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.9') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.10') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -5578,36 +5581,135 @@ function enviarContagem() {
   };
   _logContagemEnviada(payload);
   const concluirC = (offline) => {
-    if (offline) { contagensSnapshot['local_' + Date.now()] = payload; try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {} }
     if (offline) toast('📴 Offline: contagem guardada. Envia sozinha ao voltar a internet.', 4200, 'info');
-    else celebrar('Contagem enviada!', label + ' • ' + Object.keys(itensFiltrados).length + ' item(ns) para Elton', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'});
+    else celebrar('Contagem enviada!', label + ' • ' + nPreench + ' item(ns) para Elton', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'});
+  };
+  _despacharContagem(payload, concluirC);
+}
+
+
+// ================================================================
+// CONTAGENS FINALIZADAS (v3.25.10) — visibilidade + anti-duplicação
+// ================================================================
+function abrirContagensFinalizadas() {
+  showPage('master-contagem');
+  try { renderContagensRecebidas(); } catch(e) {}
+  setTimeout(() => { const h = document.getElementById('contagensFinalizadasHeader'); if (h) h.scrollIntoView({behavior:'smooth', block:'start'}); }, 80);
+}
+function _normNomeContagem(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase().replace(/\s+/g, ' ');
+}
+function _assinaturaContagem(c) {
+  const normObj = o => Object.keys(o || {}).sort().map(k => k + '=' + String(o[k])).join('|');
+  const pp = (c.prodProprio || []).map(x => _normNomeContagem(x.nome) + '=' + String(x.qty) + ':' + String(x.un || '')).sort().join('|');
+  return [c.setor || '', c.subSetor || '', c.tipo || c.periodo || '', _normNomeContagem(c.responsavel),
+          normObj(c.itens), normObj(c.itensEstoque), pp, String(c.obs || '')].join('§');
+}
+function _horaContagem(c) {
+  if (c && c.timestamp) return new Date(c.timestamp).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  return (c && c.hora) || '—';
+}
+// Retorna true se despachou; false se barrou (duplicada exata ou correção recusada).
+function _despacharContagem(payload, concluir) {
+  const sig = _assinaturaContagem(payload);
+  const entries = Object.entries(contagensSnapshot || {});
+  const mesmoAlvo = entries.filter(([id, c]) => c && c.setor === payload.setor &&
+    (c.subSetor || '') === (payload.subSetor || '') &&
+    (c.tipo || c.periodo || '') === (payload.tipo || payload.periodo || '') &&
+    (c.data || '') === (payload.data || '') &&
+    _normNomeContagem(c.responsavel) === _normNomeContagem(payload.responsavel))
+    .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+  const exata = mesmoAlvo.find(([id, c]) => _assinaturaContagem(c) === sig);
+  let ultimaLocal = null;
+  try { ultimaLocal = JSON.parse(localStorage.getItem('reqElton_ultimaContagem') || 'null'); } catch(e) {}
+  if (exata || (ultimaLocal && ultimaLocal.sig === sig && (Date.now() - (ultimaLocal.ts || 0)) < 30 * 60 * 1000)) {
+    const quando = exata ? _horaContagem(exata[1]) : new Date(ultimaLocal.ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    alert('✅ Esta contagem já foi enviada às ' + quando + '.\n\nNão dupliquei na base. Se você corrigiu algum valor, altere a quantidade e envie de novo: aí eu pergunto se quer substituir a anterior.');
+    return false;
+  }
+  let substituirId = null;
+  if (mesmoAlvo.length) {
+    const ant = mesmoAlvo[0][1];
+    if (!confirm('⚠️ Já existe uma contagem de ' + payload.setor + ' (' + (payload.tipo || '') + ') de ' + (payload.responsavel || '') + ' enviada hoje às ' + _horaContagem(ant) + '.\n\nEnviar esta como CORREÇÃO, substituindo a anterior?')) return false;
+    substituirId = mesmoAlvo[0][0];
+  }
+  try { localStorage.setItem('reqElton_ultimaContagem', JSON.stringify({sig, ts: Date.now()})); } catch(e) {}
+  const guardarLocal = () => {
+    if (substituirId) contagensSnapshot[substituirId] = payload;
+    else contagensSnapshot['local_' + Date.now()] = payload;
+    try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {}
   };
   if (podeEnviar()) {
-    db.ref('contagens').push(payload)
-      .then(() => concluirC(false))
-      .catch(() => { enfileirarOperacao('contagens', payload); concluirC(true); });
+    const ref = substituirId && !String(substituirId).startsWith('local_') && !String(substituirId).startsWith('master_')
+      ? db.ref('contagens/' + substituirId).set(payload)
+      : db.ref('contagens').push(payload);
+    ref.then(() => concluir(false)).catch(() => {
+      if (substituirId && !String(substituirId).startsWith('local_') && !String(substituirId).startsWith('master_'))
+        enfileirarOperacao('contagens/' + substituirId, payload, {}, 'set');
+      else enfileirarOperacao('contagens', payload);
+      guardarLocal(); concluir(true);
+    });
   } else {
-    enfileirarOperacao('contagens', payload);
-    concluirC(true);
+    if (substituirId && !String(substituirId).startsWith('local_') && !String(substituirId).startsWith('master_'))
+      enfileirarOperacao('contagens/' + substituirId, payload, {}, 'set');
+    else enfileirarOperacao('contagens', payload);
+    guardarLocal(); concluir(true);
   }
+  return true;
 }
 
 function renderContagensRecebidas() {
   const el = document.getElementById('masterContagensRecebidas');
+  const entries = Object.entries(contagensSnapshot || {}).filter(([id, c]) => c && typeof c === 'object')
+    .sort((a,b)=>(b[1].timestamp||0)-(a[1].timestamp||0));
+  // Quem já enviou HOJE x quem falta (setores + ESTOQUE)
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const ALVOS = ['ESTOQUE','MASSARIA','LIMPEZA','CONFEITARIA','BAR','COZINHA','ACOUGUE'];
+  const enviadosHoje = {};
+  entries.forEach(([id, c]) => {
+    const ehHoje = (c.data === hoje) || (c.timestamp && new Date(c.timestamp).toLocaleDateString('pt-BR') === hoje);
+    if (ehHoje && c.setor && !enviadosHoje[c.setor]) enviadosHoje[c.setor] = c;
+  });
+  const pendentes = ALVOS.filter(a => !enviadosHoje[a]);
+  const pendEl = document.getElementById('contagensPendentesHoje');
+  if (pendEl) {
+    pendEl.innerHTML = '<div style="font-weight:900;margin-bottom:8px">📅 Hoje (' + hoje + ') — quem já finalizou:</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
+      ALVOS.map(a => enviadosHoje[a]
+        ? '<span style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.82rem">✅ ' + a + ' · ' + _horaContagem(enviadosHoje[a]) + '</span>'
+        : '<span style="background:#fff3e0;color:#e65100;border:1px solid #ffcc80;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.82rem">⏳ ' + a + ' — falta enviar</span>').join('') +
+      '</div>' + (pendentes.length
+        ? '<div style="margin-top:8px;font-size:.85rem;color:#e65100;font-weight:700">⏳ Ainda falta: ' + pendentes.join(', ') + '. Se o setor já contou, pede pra abrir o app com internet e tocar em Enviar de novo.</div>'
+        : '<div style="margin-top:8px;font-size:.85rem;color:#1b5e20;font-weight:800">🎉 Todos os setores e o ESTOQUE já enviaram hoje!</div>');
+  }
+  const infoBtn = document.getElementById('btnContagensFinalizadasInfo');
+  if (infoBtn) infoBtn.textContent = entries.length + ' contagem(ns) recebida(s) · hoje: ' +
+    ALVOS.filter(a => enviadosHoje[a]).length + ' de ' + ALVOS.length + ' enviada(s)' +
+    (pendentes.length ? ' · falta: ' + pendentes.join(', ') : ' · tudo enviado 🎉');
+  const btnFimAno = document.getElementById('btnFinalizadasFimAno');
+  if (btnFimAno) btnFimAno.style.display = (isMaster || isLogistica) ? 'block' : 'none';
   if (!el) return;
-  const entries = Object.entries(contagensSnapshot).sort((a,b)=>(b[1].timestamp||0)-(a[1].timestamp||0));
   if (!entries.length) {
-    el.innerHTML = '<div class="empty"><div class="icon">📭</div><p>Nenhuma contagem recebida ainda.</p></div>';
+    el.innerHTML = '<div class="empty"><div class="icon">📭</div><p>Nenhuma contagem finalizada ainda.</p></div>';
     return;
   }
   el.innerHTML = entries.map(([id, c]) => {
-    const total = Object.keys(c.itens || {}).length + (c.prodProprio || []).length;
-    const hora = c.timestamp ? new Date(c.timestamp).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
-    return `<div class="req-card" style="border-left-color:#1565c0">
+    const nSetor = Object.keys(c.itens || {}).length;
+    const nEstoque = Object.keys(c.itensEstoque || {}).length;
+    const nPP = (c.prodProprio || []).length;
+    const tipo = c.tipo || c.periodo || 'semanal';
+    const tipoLabel = contagemLabelTipo(c.setor, tipo);
+    const hora = c.timestamp ? new Date(c.timestamp).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : ((c.data || '—') + ' ' + (c.hora || ''));
+    const partes = [];
+    if (nEstoque) partes.push('🏪 ' + nEstoque + ' estoque físico');
+    if (nSetor) partes.push('📦 ' + nSetor + ' setor');
+    if (nPP) partes.push('🏭 ' + nPP + ' produção própria');
+    if (!partes.length) partes.push('0 itens');
+    return `<div class="req-card" style="border-left-color:#2e7d32">
       <div class="req-card-header" onclick="toggleContagemCard('${id}')">
-        <div><div class="req-card-title">📊 ${c.setor} <span style="font-size:.75rem;background:#e8eaf6;color:#1a237e;border-radius:8px;padding:2px 8px">${c.responsavel||'—'}</span></div>
-        <div class="req-card-meta">📅 ${hora} · ${total} item${total!==1?'s':''} · ${c.periodo||'—'}</div></div>
-        <div class="req-card-badge badge-parcial">Recebida</div>
+        <div><div class="req-card-title">✅ ${c.setor || '—'}${c.subSetor ? ' · ' + c.subSetor : ''} <span style="font-size:.75rem;background:#e8f5e9;color:#1b5e20;border-radius:8px;padding:2px 8px">${c.responsavel||'—'}</span></div>
+        <div class="req-card-meta">📅 ${hora} · ${tipoLabel}<br>${partes.join(' · ')} — toque para ver item a item</div></div>
+        <div class="req-card-badge badge-parcial">Finalizada</div>
       </div>
       <div class="req-card-body" id="contbody_${id}">${renderContagemBody(id, c)}</div>
     </div>`;
@@ -7353,16 +7455,10 @@ function enviarContagemMaster() {
     obs: (s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (s.obs || ''),
     origem: 'master'
   };
-  if (podeEnviar()) {
-    db.ref('contagens').push(payload)
-      .then(() => celebrar('Contagem salva!', label + ' • ' + (Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length) + ' item(ns)', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'}))
-      .catch(() => { enfileirarOperacao('contagens', payload); toast('📴 Offline: contagem guardada.', 3800, 'info'); });
-  } else {
-    enfileirarOperacao('contagens', payload);
-    contagensSnapshot['master_' + Date.now()] = payload;
-    try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {}
-    toast('📴 Offline: contagem guardada.', 3800, 'info');
-  }
+  _despacharContagem(payload, (offline) => {
+    if (offline) toast('📴 Offline: contagem guardada.', 3800, 'info');
+    else celebrar('Contagem salva!', label + ' • ' + (Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length) + ' item(ns)', {icone:'📊', cor:'#8b5cf6', cor2:'#5b21b6'});
+  });
 }
 
 function gerarPDFContagensPorSetor() {
@@ -7745,18 +7841,10 @@ function enviarFimAno(){
   };
   _logContagemEnviada(payload);
   const concluirA = (offline) => {
-    if (offline) { contagensSnapshot['local_' + Date.now()] = payload; try { renderContagensRecebidas(); cacheSnap('contagens', contagensSnapshot); } catch(e) {} }
     if (offline) toast('📴 Offline: inventário guardado. Envia sozinho ao voltar a internet.', 4200, 'info');
     else celebrar('Inventário de Fim de Ano enviado! 🎆', label + ' • ' + nPreench + ' quantidade(s)', {icone:'🎆', cor:'#ad1457', cor2:'#ef6c00'});
   };
-  if (podeEnviar()) {
-    db.ref('contagens').push(payload)
-      .then(() => concluirA(false))
-      .catch(() => { enfileirarOperacao('contagens', payload); concluirA(true); });
-  } else {
-    enfileirarOperacao('contagens', payload);
-    concluirA(true);
-  }
+  _despacharContagem(payload, concluirA);
 }
 
 // ================================================================
@@ -8011,7 +8099,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.9'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.10'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9851,7 +9939,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.9', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.10', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9879,12 +9967,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.9');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.10');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.9');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.10');
     });
   });
 }
@@ -9971,7 +10059,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.9-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.10-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
