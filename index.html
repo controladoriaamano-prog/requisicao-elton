@@ -4,9 +4,9 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.8-20270102">
+<meta name="app-build" content="3.25.9-20270102">
 <script>
-/* v3.25.8 — reset único de logins salvos neste aparelho.
+/* v3.25.9 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
@@ -24,7 +24,7 @@
 })();
 </script>
 <script>
-/* v3.25.8 — watchdog anti-travamento da tela inicial: se em 5s o app não
+/* v3.25.9 — watchdog anti-travamento da tela inicial: se em 5s o app não
    mostrou login nem página ativa, força a tela de login; overlay de
    reinicialização preso por mais de 8s é removido. Não apaga dados. */
 (function(){
@@ -41,7 +41,7 @@
 })();
 </script>
 <script>
-/* v3.25.8 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
+/* v3.25.9 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
    1ª abertura: bonequinho do Elton desejando Feliz Ano Novo e chamando para a
    contagem de fim de ano. 2ª abertura: agradecimento curto, uma vez só.
    3ª em diante e de 2027-01-03 em diante: nada. Estado por aparelho em
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.8 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.9 · faça um novo login</div>
     <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
@@ -2515,7 +2515,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   </div>
   <div id="aContagemArea"><div class="empty"><div class="icon">🎆</div><p>Selecione o setor</p></div></div>
   <div class="action-bar no-print" id="aContagemActionBar" style="display:none">
-    <button class="btn btn-primary" onclick="document.getElementById('ppSecao_ano')?.scrollIntoView({behavior:'smooth',block:'start'})">🏭 Produção Própria</button>
+    <button class="btn btn-primary" id="aBtnPP" onclick="document.getElementById('ppSecao_ano')?.scrollIntoView({behavior:'smooth',block:'start'})">🏭 Produção Própria</button>
     <button class="btn btn-success" onclick="gerarPDFContagem('ano')">📄 PDF</button>
     <button class="btn btn-accent" onclick="enviarFimAno()">🎆 Enviar Inventário</button>
     <button class="btn btn-secondary" onclick="limparFimAno()">🗑️ Limpar</button>
@@ -3153,7 +3153,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.8'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.9'
     }));
   } catch(e) {}
 }
@@ -3181,7 +3181,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.8') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.9') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -5546,6 +5546,10 @@ function enviarContagem() {
   Object.entries(s.itensEstoque || {}).forEach(([k, v]) => {
     if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensEstoqueFiltrados[k] = v;
   });
+  if (setor === 'ESTOQUE') {
+    Object.entries(itensFiltrados).forEach(([k,v]) => { if (!(k in itensEstoqueFiltrados)) itensEstoqueFiltrados[k] = v; });
+    Object.keys(itensFiltrados).forEach(k => delete itensFiltrados[k]);
+  }
   const prodProprio = (s.prodProprio || []).filter(pp => pp.nome && pp.qty !== '');
   const ppFiltrados = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
   const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length + ppFiltrados.length;
@@ -6290,7 +6294,7 @@ function atualizarContagemResumo(modo){
 }
 
 // ================================================================
-// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.8) — igual ao app de
+// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.9) — igual ao app de
 // Produção: itens que cada setor fez, para contar, em TODOS os
 // setores + opção de adicionar item à mão. Itens pré-listados
 // vêm das fichas do app de Produção (93 receitas semeadas:
@@ -6351,8 +6355,8 @@ function _ppHtml(setor, modo){
   const manuais = (s.prodProprio||[]).filter(pp => pp && pp.nome && !nomesLista.has(pp.nome));
   const preench = (s.prodProprio||[]).filter(pp => pp && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null).length;
   let h = `<div class="card" id="ppSecao_${modo}" style="margin-bottom:12px;border:2px solid #ef6c00">
-    <div class="cat-title">🏭 PRODUÇÃO PRÓPRIA — o que o setor fez <span class="cont-cat-badge">${preench} lançado(s)</span></div>
-    <div style="padding:8px 12px 4px;font-size:.82rem;line-height:1.5">Conte o que vocês produziram${setor==='ESTOQUE' ? ' (porções do Açougue no estoque)' : ''}. Item zerado, marque <b>0</b>. Não achou na lista? Adicione <b>à mão</b> no fim desta seção.</div>`;
+    <div class="cat-title">🏭 PRODUÇÃO PRÓPRIA${setor==='ESTOQUE' ? ' — OPCIONAL' : ' — o que o setor fez'} <span class="cont-cat-badge">${preench} lançado(s)</span></div>
+    <div style="padding:8px 12px 4px;font-size:.82rem;line-height:1.5">${setor==='ESTOQUE' ? 'Opcional: só se houver porção produzida guardada no estoque físico. <b>Não precisa preencher para enviar</b> — cada setor conta a sua produção à parte.' : 'Conte o que vocês produziram. Item zerado, marque <b>0</b>. Não achou na lista? Adicione <b>à mão</b> no fim desta seção.'}</div>`;
   lista.forEach(it => {
     const e = _ppEntry(s, it.nome);
     const q = e && e.qty !== undefined ? e.qty : '';
@@ -6389,9 +6393,10 @@ function _contagemHtml(setor, modo, tipo){
   const fnQ = modo === 'master' ? 'saveMasterContagemQty' : modo === 'ano' ? 'saveAnoQty' : 'saveFuncContagemQty';
   const fnE = modo === 'master' ? 'saveMasterContagemEstoque' : modo === 'ano' ? 'saveAnoEstoque' : 'saveFuncContagemEstoque';
   const p = modo === 'master' ? 'm' : modo === 'ano' ? 'a' : 'f';
+  const isEstoqueFisico = setor === 'ESTOQUE';
   const lbl1 = isBarSetor ? 'Fração (L)' : 'Setor';
   const lbl2 = isBarSetor ? 'Garrafas' : 'Estoque';
-  let html = '';
+  let html = isEstoqueFisico ? `<div class="card" style="margin-bottom:12px;border:2px solid #1565c0;padding:12px 14px;font-size:.9rem;line-height:1.55">🏪 <b>ESTOQUE FÍSICO</b> — conte <b>só o que está no estoque</b>. Não precisa contar setor aqui: <b>cada setor conta o seu</b>, em contagem à parte.</div>` : '';
   cats.forEach(cat => {
     let nCat = 0;
     cat.itens.forEach(it => {
@@ -6405,6 +6410,19 @@ function _contagemHtml(setor, modo, tipo){
       const qty = s.itens?.[key] !== undefined ? s.itens[key] : '';
       const qtyEst = s.itensEstoque?.[key] !== undefined ? s.itensEstoque[key] : '';
       const barTotal = isBarSetor ? calcBarTotal(qty, qtyEst) : '';
+      if (isEstoqueFisico) {
+        const qEst = (qtyEst !== '' && qtyEst !== undefined && qtyEst !== null) ? qtyEst : qty;
+        html += `<div class="contagem-item">
+          <span class="item-cod">${_esc(item.cod)}</span>
+          <span class="item-name">${_esc(item.nome)}</span>
+          <div class="contagem-dual">
+            <div class="contagem-dual-col">
+              <label>Estoque físico</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="cont-qty cont-qty-est" value="${fmtQtyBR(qEst)}" placeholder="0" onfocus="this.select()" oninput="${fnE}('${key}','${setor}',this.value)">
+            </div>
+          </div>
+        </div>`;
+      } else {
       html += `<div class="contagem-item">
         <span class="item-cod">${_esc(item.cod)}</span>
         <span class="item-name">${_esc(item.nome)}</span>
@@ -6420,6 +6438,7 @@ function _contagemHtml(setor, modo, tipo){
           ${isBarSetor ? `<div class="contagem-dual-col"><label>= Total</label><div class="bar-total-calc" id="bartotal_${key}">${barTotal}</div></div>` : ''}
         </div>
       </div>`;
+      }
     });
     html += '</div>';
   });
@@ -7311,6 +7330,10 @@ function enviarContagemMaster() {
   Object.entries(s.itens || {}).forEach(([k, v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensFiltrados[k] = v; });
   const itensEstoqueFiltrados = {};
   Object.entries(s.itensEstoque || {}).forEach(([k, v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensEstoqueFiltrados[k] = v; });
+  if (setor === 'ESTOQUE') {
+    Object.entries(itensFiltrados).forEach(([k,v]) => { if (!(k in itensEstoqueFiltrados)) itensEstoqueFiltrados[k] = v; });
+    Object.keys(itensFiltrados).forEach(k => delete itensFiltrados[k]);
+  }
   const prodProprio = (s.prodProprio || []).filter(pp => pp.nome && pp.qty !== '');
   if (!Object.keys(itensFiltrados).length && !Object.keys(itensEstoqueFiltrados).length && !prodProprio.length) {
     toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return;
@@ -7555,24 +7578,30 @@ function gerarPDFContagem(modo) {
   const subPDF = _subContagemAtual(modo, setor);
   const tipoLabel = contagemLabelTipo(setor, tipo) + (subPDF ? ' · ' + subPDF : '');
   const cats = getCatsContagem(setor, tipo, subPDF);
+  const isEstoquePDF = setor === 'ESTOQUE';
   const col1PDF = isBarPDF ? 'Fração (L)' : 'Contagem Setor';
-  const col2PDF = isBarPDF ? 'Garrafas' : 'Estoque';
+  const col2PDF = isBarPDF ? 'Garrafas' : isEstoquePDF ? 'Estoque físico' : 'Estoque';
   const obs = modo==='ano' ? (s.obs || '') : ((s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (s.obs || ''));
   let rows='', n=0;
   cats.forEach(cat=>{
-    rows += `<tr class="cat"><td colspan="${isBarPDF?6:5}">📦 ${_esc(cat.categoria)}</td></tr>`;
+    rows += `<tr class="cat"><td colspan="${isBarPDF?6:isEstoquePDF?4:5}">📦 ${_esc(cat.categoria)}</td></tr>`;
     cat.itens.forEach(item=>{
       n++;
       const key=item.cod+'_'+item.nome.replace(/[^a-zA-Z0-9]/g,'');
       const qty=s.itens?.[key];
       const qtyEst=s.itensEstoque?.[key];
       const totalBarPDF = isBarPDF ? calcBarTotal(qty, qtyEst) : '';
-      rows += `<tr><td class="num">${n}</td><td>${_esc(item.cod)}</td><td>${_esc(item.nome)}</td><td class="q">${qty!==undefined&&qty!==''?fmtQtyBR(qty):''}</td><td class="q est">${qtyEst!==undefined&&qtyEst!==''?fmtQtyBR(qtyEst):''}</td>${isBarPDF?`<td class="q tot">${totalBarPDF && totalBarPDF!=='—'?totalBarPDF:''}</td>`:''}</tr>`;
+      const qEstPDF = (qtyEst!==undefined&&qtyEst!==''&&qtyEst!==null) ? qtyEst : qty;
+      rows += isEstoquePDF
+        ? `<tr><td class="num">${n}</td><td>${_esc(item.cod)}</td><td>${_esc(item.nome)}</td><td class="q est">${qEstPDF!==undefined&&qEstPDF!==''&&qEstPDF!==null?fmtQtyBR(qEstPDF):''}</td></tr>`
+        : `<tr><td class="num">${n}</td><td>${_esc(item.cod)}</td><td>${_esc(item.nome)}</td><td class="q">${qty!==undefined&&qty!==''?fmtQtyBR(qty):''}</td><td class="q est">${qtyEst!==undefined&&qtyEst!==''?fmtQtyBR(qtyEst):''}</td>${isBarPDF?`<td class="q tot">${totalBarPDF && totalBarPDF!=='—'?totalBarPDF:''}</td>`:''}</tr>`;
     });
   });
   (s.prodProprio||[]).forEach(pp=>{
     n++;
-    rows+=`<tr><td class="num">${n}</td><td>PP</td><td>${_esc(pp.nome)} <small>(produção própria${pp.unidade?' · '+_esc(pp.unidade):''})</small></td><td class="q">${fmtQtyBR(pp.qty||'')}</td><td class="q">—</td>${isBarPDF?'<td class="q">—</td>':''}</tr>`;
+    rows+= isEstoquePDF
+      ? `<tr><td class="num">${n}</td><td>PP</td><td>${_esc(pp.nome)} <small>(produção própria opcional${pp.unidade?' · '+_esc(pp.unidade):''})</small></td><td class="q">${fmtQtyBR(pp.qty||'')}</td></tr>`
+      : `<tr><td class="num">${n}</td><td>PP</td><td>${_esc(pp.nome)} <small>(produção própria${pp.unidade?' · '+_esc(pp.unidade):''})</small></td><td class="q">${fmtQtyBR(pp.qty||'')}</td><td class="q">—</td>${isBarPDF?'<td class="q">—</td>':''}</tr>`;
   });
   const w=window.open('','_blank');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contagem ${setor} — ${tipoLabel}</title><style>
@@ -7599,7 +7628,7 @@ function gerarPDFContagem(modo) {
     <b>Responsável:</b> ${_esc(s.resp||'—')} &nbsp;|&nbsp; <b>Data:</b> ${d} &nbsp;|&nbsp; <b>Hora:</b> ${h}<br>
     <b>Total de itens desta folha:</b> ${n} ${isBarPDF?'&nbsp;|&nbsp; <b>Total = Garrafas + Fração (L)</b>':''}
   </div>
-  <table><thead><tr><th>#</th><th>Cód</th><th>Item</th><th>${col1PDF}</th><th class="est">${col2PDF}</th>${isBarPDF?'<th class="tot">Total</th>':''}</tr></thead><tbody>${rows}</tbody></table>
+  <table><thead><tr><th>#</th><th>Cód</th><th>Item</th>${isEstoquePDF?'':`<th>${col1PDF}</th>`}<th class="est">${col2PDF}</th>${isBarPDF?'<th class="tot">Total</th>':''}</tr></thead><tbody>${rows}</tbody></table>
   <div class="obs"><b>📝 OBSERVAÇÕES (itens que diminuíram, avarias, divergências):</b>
 ${obs ? _esc(obs) : ''}
 
@@ -7637,6 +7666,8 @@ function loadFimAno(){
   _fillSubSetorSelect('aContagemSub','aContagemSubWrap', setor, true);
   const bar = document.getElementById('aContagemActionBar');
   if (bar) bar.style.display = 'flex';
+  const btnPP = document.getElementById('aBtnPP');
+  if (btnPP) btnPP.style.display = setor === 'ESTOQUE' ? 'none' : '';
   document.getElementById('aContagemArea').innerHTML = _contagemHtml(setor, 'ano', 'fim-ano');
   atualizarContagemResumo('ano');
   try { updateClock(); } catch(e) {}
@@ -7684,7 +7715,15 @@ function enviarFimAno(){
   Object.entries(s.itens || {}).forEach(([k,v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensFiltrados[k] = v; });
   const itensEstoqueFiltrados = {};
   Object.entries(s.itensEstoque || {}).forEach(([k,v]) => { if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensEstoqueFiltrados[k] = v; });
-  const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length;
+  const ppFiltrados = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
+  if (setor === 'ESTOQUE') {
+    // Estoque físico: só o que está no estoque. Valor digitado na antiga
+    // coluna Setor entra como estoque; setor não é pedido nem exigido.
+    Object.entries(itensFiltrados).forEach(([k,v]) => { if (!(k in itensEstoqueFiltrados)) itensEstoqueFiltrados[k] = v; });
+    Object.keys(itensFiltrados).forEach(k => delete itensFiltrados[k]);
+    if (!Object.keys(itensEstoqueFiltrados).length) { toast('⚠️ Preencha pelo menos uma quantidade do estoque físico antes de enviar'); return; }
+  }
+  const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length + ppFiltrados.length;
   if (!nPreench) { toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return; }
   const responsavel = document.getElementById('aContagemResp')?.value || s.resp || usuarioAtual;
   if (!confirm('Enviar o ' + label + ' com ' + nPreench + ' quantidade(s) preenchida(s), contado por ' + responsavel + '?')) return;
@@ -7972,7 +8011,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.8'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.9'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9812,7 +9851,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.8', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.9', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9840,12 +9879,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.8');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.9');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.8');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.9');
     });
   });
 }
@@ -9932,7 +9971,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.8-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.9-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
