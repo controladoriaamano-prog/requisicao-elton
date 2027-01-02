@@ -3,7 +3,7 @@
    - Sempre busca a versão nova quando ONLINE (network-first no HTML)
    - Ativa a nova versão imediatamente (skipWaiting) para forçar atualização
 */
-const CACHE = 'req-elton-v3-25-7';
+const CACHE = 'req-elton-v3-25-8';
 const CORE = [
   './',
   './index.html',

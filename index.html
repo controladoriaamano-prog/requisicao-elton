@@ -4,9 +4,9 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.7-20270102">
+<meta name="app-build" content="3.25.8-20270102">
 <script>
-/* v3.25.7 — reset único de logins salvos neste aparelho.
+/* v3.25.8 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
@@ -24,7 +24,7 @@
 })();
 </script>
 <script>
-/* v3.25.7 — watchdog anti-travamento da tela inicial: se em 5s o app não
+/* v3.25.8 — watchdog anti-travamento da tela inicial: se em 5s o app não
    mostrou login nem página ativa, força a tela de login; overlay de
    reinicialização preso por mais de 8s é removido. Não apaga dados. */
 (function(){
@@ -41,7 +41,7 @@
 })();
 </script>
 <script>
-/* v3.25.7 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
+/* v3.25.8 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
    1ª abertura: bonequinho do Elton desejando Feliz Ano Novo e chamando para a
    contagem de fim de ano. 2ª abertura: agradecimento curto, uma vez só.
    3ª em diante e de 2027-01-03 em diante: nada. Estado por aparelho em
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.7 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.8 · faça um novo login</div>
     <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
@@ -3153,7 +3153,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.7'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.8'
     }));
   } catch(e) {}
 }
@@ -3181,7 +3181,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.7') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.8') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -6290,7 +6290,7 @@ function atualizarContagemResumo(modo){
 }
 
 // ================================================================
-// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.7) — igual ao app de
+// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.8) — igual ao app de
 // Produção: itens que cada setor fez, para contar, em TODOS os
 // setores + opção de adicionar item à mão. Itens pré-listados
 // vêm das fichas do app de Produção (93 receitas semeadas:
@@ -7972,7 +7972,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.7'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.8'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9812,7 +9812,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.7', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.8', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9840,12 +9840,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.7');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.8');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.7');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.8');
     });
   });
 }
@@ -9932,7 +9932,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.7-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.8-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
@@ -10873,6 +10873,11 @@ body[data-setor="CONFEITARIA"] .card input,body[data-setor="CONFEITARIA"] .card 
     try{ enfileirarOperacao(path,value,{planilhaBar:true},'set'); }catch(e){}
   }
   function pbAutosave(path, value){
+    // 🎆 Ciclo 2027: rascunho antigo da Planilha Bar nao volta apos a limpeza
+    try{
+      var _dataRasc = value && value.meta ? value.meta.data : (path==='planilhaBar/rascunho/meta' && value ? value.data : '');
+      if(path.indexOf('planilhaBar/rascunho')===0 && _dataRasc && _dataRasc < '2027-01-01') return;
+    }catch(e){}
     pbStatus('💾 Salvando automaticamente...','saving');
     var online=false;
     try{ online=typeof podeEnviar==='function'&&podeEnviar(); }catch(e){}
