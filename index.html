@@ -4,9 +4,9 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.6-20270102">
+<meta name="app-build" content="3.25.7-20270102">
 <script>
-/* v3.25.6 — reset único de logins salvos neste aparelho.
+/* v3.25.7 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
@@ -24,7 +24,7 @@
 })();
 </script>
 <script>
-/* v3.25.6 — watchdog anti-travamento da tela inicial: se em 5s o app não
+/* v3.25.7 — watchdog anti-travamento da tela inicial: se em 5s o app não
    mostrou login nem página ativa, força a tela de login; overlay de
    reinicialização preso por mais de 8s é removido. Não apaga dados. */
 (function(){
@@ -41,7 +41,7 @@
 })();
 </script>
 <script>
-/* v3.25.6 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
+/* v3.25.7 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
    1ª abertura: bonequinho do Elton desejando Feliz Ano Novo e chamando para a
    contagem de fim de ano. 2ª abertura: agradecimento curto, uma vez só.
    3ª em diante e de 2027-01-03 em diante: nada. Estado por aparelho em
@@ -1743,7 +1743,8 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.6 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.7 · faça um novo login</div>
+    <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
     <div class="login-mode-toggle">
@@ -2085,6 +2086,24 @@ body.tem-setor[data-setor="COZINHA"] .card{
 
 <!-- MASTER: Config -->
 <div class="page" id="page-master-config">
+  <div class="card" style="margin-top:16px;border:2px solid #ff6f00" id="cardCicloLimpeza">
+    <div class="card-header" style="background:linear-gradient(135deg,#1a237e,#283593);color:#fff">📋 RELATÓRIOS E LIMPEZA DO CICLO · 🎆 Ciclo 2027</div>
+    <div class="modal-body">
+      <p style="font-size:.86rem;line-height:1.6;margin-bottom:10px">Fechamento de ciclo do Elton: gere o <strong>relatório das contagens</strong>, baixe o <strong>backup completo</strong> e limpe os registros <strong>antigos</strong> inclusive do Firebase. Registros da data de corte em diante <strong>ficam</strong> (hoje e o ciclo atual nunca são apagados). Catálogo de produtos, setores e usuários <strong>nunca</strong> são apagados por aqui.</p>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Preservar registros a partir de (data de corte)</label>
+        <input type="date" id="cicloCorteData" value="2027-01-01" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-size:1rem">
+      </div>
+      <div id="cicloLimpezaStatus" style="font-size:.85rem;margin-bottom:10px;line-height:1.6">Toque em conferir para ver quantos registros antigos existem.</div>
+      <button class="btn btn-secondary btn-block" onclick="cicloConferir()">🔍 Conferir registros antigos</button>
+      <button class="btn btn-primary btn-block" onclick="cicloGerarRelatorioContagens()">📄 Gerar relatório das contagens (CSV)</button>
+      <button class="btn btn-success btn-block" onclick="cicloBaixarBackup()">💾 Baixar backup completo (JSON)</button>
+      <hr style="margin:12px 0;border:none;border-top:1px solid #eee">
+      <button class="btn btn-danger btn-block" onclick="cicloLimpar('contagens')">🧹 Limpar CONTAGENS antigas (antes do corte)</button>
+      <button class="btn btn-block" style="background:#6a1b9a;color:#fff;font-weight:800;margin-top:8px" onclick="cicloLimpar('requisicoes')">🧹 Limpar REQUISIÇÕES antigas (antes do corte)</button>
+      <p style="font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.4">A limpeza pede para digitar LIMPAR e apaga somente registros com data anterior ao corte, inclusive no Firebase. Aparelhos atrasados não conseguem trazer os registros antigos de volta.</p>
+    </div>
+  </div>
   <div class="card" style="margin-top:16px">
     <div class="card-header">⚙️ CONFIGURAÇÕES</div>
     <div class="modal-body">
@@ -3134,7 +3153,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.6'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.7'
     }));
   } catch(e) {}
 }
@@ -3162,7 +3181,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.6') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.7') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -3374,7 +3393,7 @@ function entrar(nome, setor, papel, opts) {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('appHeader').style.display = 'flex';
   document.getElementById('nomeUsuarioHeader').textContent = isLogistica ? (nome + ' 🚚') : (nome + (isMaster ? ' 👑' : ''));
-  document.getElementById('headerSub').textContent = isLogistica ? ('🚚 ' + LOGISTICA_ROTULO + ' · v'+APP_VERSAO_LOCAL) : (isMaster ? ('🎯 Painel Master — Todas as Requisições · v'+APP_VERSAO_LOCAL) : `🏢 Setor: ${setor} · v${APP_VERSAO_LOCAL}`);
+  document.getElementById('headerSub').textContent = (isLogistica ? ('🚚 ' + LOGISTICA_ROTULO + ' · v'+APP_VERSAO_LOCAL) : (isMaster ? ('🎯 Painel Master — Todas as Requisições · v'+APP_VERSAO_LOCAL) : `🏢 Setor: ${setor} · v${APP_VERSAO_LOCAL}`)) + ' · 🎆 Ciclo 2027';
 
   if (isMaster) {
     document.getElementById('navTabsMaster').style.display = 'flex';
@@ -6271,7 +6290,7 @@ function atualizarContagemResumo(modo){
 }
 
 // ================================================================
-// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.6) — igual ao app de
+// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.7) — igual ao app de
 // Produção: itens que cada setor fez, para contar, em TODOS os
 // setores + opção de adicionar item à mão. Itens pré-listados
 // vêm das fichas do app de Produção (93 receitas semeadas:
@@ -7953,7 +7972,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.6'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.7'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -7963,6 +7982,163 @@ let appVersaoAnterior = null;
     // redirect removido
   } catch(e) {}
 })();
+
+// ================================================================
+// 🎆 CICLO 2027 — RELATÓRIOS E LIMPEZA (somente Master de verdade)
+// Limpa registros antigos (antes da data de corte) inclusive do
+// Firebase, preservando hoje/ciclo atual, catálogo, setores e
+// usuários. Aparelho atrasado não ressuscita registro antigo:
+// a fila offline descarta contagem anterior ao corte do ciclo e
+// os caches locais são podados ao receber config/cicloLimpeza.
+// ================================================================
+function ehMasterDeVerdade(){ return !!(isMaster && !isLogistica && usuarioAtual && isMasterName(usuarioAtual)); }
+function cicloDataISO(rec){
+  if(!rec || typeof rec !== 'object') return '';
+  if(rec.dataISO && /^\d{4}-\d{2}-\d{2}/.test(rec.dataISO)) return String(rec.dataISO).slice(0,10);
+  var m = String(rec.data||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  if(rec.timestamp){ var dt=new Date(Number(rec.timestamp)); if(!isNaN(dt)) return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
+  return '';
+}
+function cicloCorteAtual(){
+  var el=document.getElementById('cicloCorteData');
+  return (el && el.value) ? el.value : '2027-01-01';
+}
+function cicloClassificar(obj, corte){
+  var antigos=[], atuais=[], semData=[];
+  Object.entries(obj||{}).forEach(function(par){
+    var iso=cicloDataISO(par[1]);
+    if(!iso) semData.push(par[0]);
+    else if(iso < corte) antigos.push(par[0]);
+    else atuais.push(par[0]);
+  });
+  return {antigos:antigos, atuais:atuais, semData:semData};
+}
+async function cicloLerNo(path){
+  if(!db) return {};
+  var snap = await db.ref(path).once('value');
+  return snap.val() || {};
+}
+async function cicloConferir(){
+  if(!ehMasterDeVerdade()){ toast('⛔ Somente o Master (Elton) pode usar a limpeza do ciclo.', 3500, 'error'); return; }
+  var corte=cicloCorteAtual();
+  var el=document.getElementById('cicloLimpezaStatus');
+  if(el) el.textContent='Conferindo na base...';
+  try{
+    var cont=await cicloLerNo('contagens');
+    var reqs=await cicloLerNo('requisicoes');
+    var pb=await cicloLerNo('planilhaBar');
+    var cc=cicloClassificar(cont,corte), cr=cicloClassificar(reqs,corte);
+    var hist=cicloClassificar((pb&&pb.historico)||{},corte);
+    var rascAntigo = !!(pb && pb.rascunho && pb.rascunho.meta && pb.rascunho.meta.data && pb.rascunho.meta.data < corte);
+    if(el) el.innerHTML='Corte: <strong>'+corte+'</strong> (preserva desta data em diante)<br>'
+      +'📊 Contagens: <strong>'+cc.antigos.length+' antiga(s)</strong> · '+cc.atuais.length+' do ciclo atual · '+cc.semData.length+' sem data (ficam)<br>'
+      +'🍸 Planilha Bar: <strong>'+hist.antigos.length+' histórico(s) antigo(s)</strong>'+(rascAntigo?' + rascunho antigo':'')+'<br>'
+      +'📋 Requisições: <strong>'+cr.antigos.length+' antiga(s)</strong> · '+cr.atuais.length+' do ciclo atual · '+cr.semData.length+' sem data (ficam)';
+  }catch(e){ if(el) el.textContent='Erro ao conferir: '+e.message; }
+}
+function cicloBaixarArquivo(nome, conteudo, tipo){
+  var blob=new Blob([conteudo],{type:tipo||'text/plain;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+async function cicloGerarRelatorioContagens(){
+  if(!ehMasterDeVerdade()){ toast('⛔ Somente o Master (Elton).', 3000, 'error'); return; }
+  try{
+    var cont=await cicloLerNo('contagens');
+    var linhas=[['data','hora','setor','subsetor','tipo','responsavel','item','quantidade'].join(';')];
+    Object.values(cont).sort(function(a,b){return cicloDataISO(a).localeCompare(cicloDataISO(b));}).forEach(function(rec){
+      Object.entries(rec.itens||{}).forEach(function(par){
+        linhas.push([rec.data||'',rec.hora||'',rec.setor||'',rec.subSetor||'',rec.tipo||'',rec.responsavel||'',par[0],par[1]].join(';'));
+      });
+      if(!rec.itens || !Object.keys(rec.itens).length)
+        linhas.push([rec.data||'',rec.hora||'',rec.setor||'',rec.subSetor||'',rec.tipo||'',rec.responsavel||'','(sem itens)',''].join(';'));
+    });
+    cicloBaixarArquivo('relatorio-contagens-ciclo.csv','\ufeff'+linhas.join('\n'),'text/csv;charset=utf-8');
+    toast('📄 Relatório das contagens gerado!', 3000, 'success');
+  }catch(e){ toast('Erro: '+e.message, 4000, 'error'); }
+}
+async function cicloBaixarBackup(){
+  if(!ehMasterDeVerdade()){ toast('⛔ Somente o Master (Elton).', 3000, 'error'); return; }
+  try{
+    var nos=['contagens','requisicoes','planilhaBar','devolucoes','entradasGestao','avisos','produtosExtra','catalogoSetores','produtosGestao','gestaoEstoque','producaoSync'];
+    var backup={geradoEm:new Date().toISOString(), ciclo:'2027', nos:{}};
+    for(var i=0;i<nos.length;i++){ backup.nos[nos[i]]=await cicloLerNo(nos[i]); }
+    cicloBaixarArquivo('backup-requisicao-ciclo.json', JSON.stringify(backup,null,2), 'application/json');
+    toast('💾 Backup completo baixado!', 3000, 'success');
+  }catch(e){ toast('Erro: '+e.message, 4000, 'error'); }
+}
+async function cicloLimpar(tipo){
+  if(!ehMasterDeVerdade()){ toast('⛔ Somente o Master (Elton) pode limpar o ciclo.', 3500, 'error'); return; }
+  if(!db){ toast('⚠️ Sem conexão com o Firebase agora.', 3500, 'error'); return; }
+  var corte=cicloCorteAtual();
+  var rotulo = tipo==='contagens' ? 'CONTAGENS' : 'REQUISIÇÕES';
+  try{
+    var dados=await cicloLerNo(tipo);
+    var cls=cicloClassificar(dados,corte);
+    var extras=[];
+    if(tipo==='contagens'){
+      var pb=await cicloLerNo('planilhaBar');
+      var hist=cicloClassificar((pb&&pb.historico)||{},corte);
+      hist.antigos.forEach(function(id){ extras.push('planilhaBar/historico/'+id); });
+      if(pb && pb.rascunho && pb.rascunho.meta && pb.rascunho.meta.data && pb.rascunho.meta.data < corte) extras.push('planilhaBar/rascunho');
+    }
+    var total=cls.antigos.length+extras.length;
+    if(!total){ toast('✅ Nenhuma '+rotulo.toLowerCase()+' antiga antes de '+corte+'. Nada para limpar.', 4000, 'success'); cicloConferir(); return; }
+    var aviso='⚠️ LIMPEZA DO CICLO — '+rotulo+'\n\nSerão apagados '+total+' registro(s) antigo(s), com data anterior a '+corte+', inclusive do Firebase.\nFicam: '+cls.atuais.length+' do ciclo atual (hoje inclusive) e '+cls.semData.length+' sem data.\nCatálogo, setores e usuários NÃO são apagados.\n\nGere o relatório e baixe o backup antes. Para confirmar, digite LIMPAR:';
+    var resp=prompt(aviso);
+    if(resp===null) return;
+    if(String(resp).trim().toUpperCase()!=='LIMPAR'){ toast('Limpeza cancelada — nada foi apagado.', 3500, 'info'); return; }
+    var updates={};
+    cls.antigos.forEach(function(id){ updates[tipo+'/'+id]=null; });
+    extras.forEach(function(path){ updates[path]=null; });
+    updates['config/cicloAtual']={ciclo:'2027', corte:corte, atualizadoPor:usuarioAtual, ts:Date.now()};
+    updates['config/cicloLimpeza']={ts:Date.now(), corte:corte, escopo:tipo, apagados:total, por:usuarioAtual};
+    await db.ref().update(updates);
+    try{ localStorage.setItem('reqElton_cicloLimpeza', JSON.stringify({ts:Date.now(),corte:corte,escopo:tipo})); }catch(e){}
+    toast('🧹 '+total+' registro(s) antigo(s) de '+rotulo.toLowerCase()+' apagado(s). Ciclo atual preservado!', 5000, 'success');
+    cicloConferir();
+  }catch(e){ toast('Erro na limpeza: '+e.message, 4500, 'error'); }
+}
+function cicloPodarLocais(corte, escopo){
+  // Poda caches/fila locais somente do escopo limpo e anterior ao corte; hoje fica.
+  try{
+    var snapKey = escopo==='contagens' ? 'contagens' : 'reqs';
+    var bruto=localStorage.getItem('reqElton_snap_'+snapKey);
+    if(bruto){
+      var obj=JSON.parse(bruto);
+      if(obj && obj.data){
+        Object.keys(obj.data).forEach(function(id){
+          var iso=cicloDataISO(obj.data[id]);
+          if(iso && iso < corte) delete obj.data[id];
+        });
+        localStorage.setItem('reqElton_snap_'+snapKey, JSON.stringify(obj));
+        if(escopo==='contagens') contagensSnapshot=obj.data; else reqsSnapshot=obj.data;
+      }
+    }
+    var fila=getOutbox().filter(function(op){
+      if(!op || !op.path || op.path.indexOf(escopo)!==0) return true;
+      var iso=cicloDataISO(op.data);
+      return !(iso && iso < corte);
+    });
+    setOutbox(fila);
+  }catch(e){}
+}
+function escutarCicloLimpeza(){
+  if(!db) return;
+  db.ref('config/cicloLimpeza').on('value', function(snap){
+    var d=snap.val();
+    if(!d || !d.ts || !d.corte) return;
+    try{
+      var visto=JSON.parse(localStorage.getItem('reqElton_cicloLimpeza')||'null');
+      if(visto && visto.ts===d.ts) return;
+      localStorage.setItem('reqElton_cicloLimpeza', JSON.stringify(d));
+    }catch(e){}
+    cicloPodarLocais(d.corte, d.escopo||'contagens');
+    try{ renderContagensRecebidas(); if(isMaster) renderMasterReqs(); }catch(e){}
+  });
+}
 
 function escutarVersaoApp() {
   if (!db) return;
@@ -9324,7 +9500,15 @@ async function flushOutbox(){
   const l = getOutbox();
   if(!l.length){ atualizarBadgeOffline(); return; }
   const restantes = [];
+  let _cicloLimpezaLocal = null;
+  try { _cicloLimpezaLocal = JSON.parse(localStorage.getItem('reqElton_cicloLimpeza') || 'null'); } catch(e) {}
   for(const op of l){
+    // 🎆 Ciclo 2027: registro antigo guardado offline nao volta apos a limpeza
+    try {
+      const _isoOp = cicloDataISO(op.data);
+      if (_isoOp && op.path && op.path.indexOf('contagens') === 0 && _isoOp < '2027-01-01') continue;
+      if (_isoOp && _cicloLimpezaLocal && _cicloLimpezaLocal.escopo === 'requisicoes' && op.path && op.path.indexOf('requisicoes') === 0 && _isoOp < _cicloLimpezaLocal.corte) continue;
+    } catch(e) {}
     try {
       await new Promise((res, rej) => {
         const ref = db.ref(op.path);
@@ -9425,7 +9609,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Escuta versão do app / force update assim que Firebase iniciar
-setTimeout(() => { if (db) { escutarVersaoApp(); escutarForceUpdate(); escutarBloqueioGeral(); } }, 2000);
+setTimeout(() => { if (db) { escutarVersaoApp(); escutarForceUpdate(); escutarBloqueioGeral(); escutarCicloLimpeza(); } }, 2000);
 
 </script>
 
@@ -9628,7 +9812,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.6', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.7', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9656,12 +9840,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.6');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.7');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.6');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.7');
     });
   });
 }
@@ -9748,7 +9932,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.6-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.7-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
