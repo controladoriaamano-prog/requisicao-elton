@@ -2,8 +2,12 @@
    - App funciona OFFLINE (app shell + SDK Firebase em cache)
    - Sempre busca a versão nova quando ONLINE (network-first no HTML)
    - Ativa a nova versão imediatamente (skipWaiting) para forçar atualização
+   - v3.25.12: a subpasta /protocolo-nfe/ (BPO, mesmo domínio) é IGNORADA
+     por completo — nunca cacheia nem responde por ela, para o HTML da BPO
+     não sobrescrever o cache do Requisição. App-shell = só a raiz/index
+     do próprio app (escopo deste SW).
 */
-const CACHE = 'req-elton-v3-25-11';
+const CACHE = 'req-elton-v3-25-12';
 const CORE = [
   './',
   './index.html',
@@ -14,6 +18,20 @@ const CORE = [
   'https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js'
 ];
+
+// Caminho do escopo deste SW (ex.: /requisicao-elton/). Só ele é app-shell.
+function escopoPath() {
+  try { return new URL(self.registration.scope).pathname; } catch (e) { return '/'; }
+}
+function ehProtocoloNfe(pathname) {
+  return pathname.indexOf('/protocolo-nfe/') !== -1 || pathname.endsWith('/protocolo-nfe');
+}
+function ehAppShell(url) {
+  const escopo = escopoPath();
+  return url.pathname === escopo
+    || url.pathname === escopo + 'index.html'
+    || (escopo === '/' && (url.pathname === '/' || url.pathname === '/index.html'));
+}
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -36,8 +54,11 @@ self.addEventListener('activate', e => {
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
   if (e.data && e.data.type === 'CACHE_URLS' && Array.isArray(e.data.urls)) {
+    const urls = e.data.urls.filter(u => {
+      try { return !ehProtocoloNfe(new URL(u, location.href).pathname); } catch (err) { return false; }
+    });
     e.waitUntil(caches.open(CACHE).then(c =>
-      Promise.all(e.data.urls.map(u => c.add(u).catch(() => {})))
+      Promise.all(urls.map(u => c.add(u).catch(() => {})))
     ));
   }
 });
@@ -62,6 +83,9 @@ self.addEventListener('fetch', e => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
 
+  // BPO (/protocolo-nfe/): nem cachear, nem responder — rede direta.
+  if (ehProtocoloNfe(url.pathname)) return;
+
   if (url.hostname === 'www.gstatic.com' && url.pathname.indexOf('/firebasejs/') !== -1) {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
@@ -78,13 +102,11 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return;
 
-  const isHTML = req.mode === 'navigate'
-    || (req.headers.get('accept') || '').indexOf('text/html') !== -1
-    || req.headers.get('x-reqelton-build-check') === '1'
-    || url.pathname.endsWith('/index.html')
-    || url.pathname.endsWith('/');
-  if (isHTML) { e.respondWith(networkFirstHTML(req)); return; }
-  if (url.pathname.endsWith('/manifest.json')) { e.respondWith(networkFirstHTML(req, './manifest.json')); return; }
+  // App-shell somente: raiz/index do próprio app. Qualquer outro HTML
+  // (outra página do mesmo domínio) passa direto, sem tocar no cache.
+  if (ehAppShell(url)) { e.respondWith(networkFirstHTML(req)); return; }
+  if (url.pathname === escopoPath() + 'manifest.json') { e.respondWith(networkFirstHTML(req, './manifest.json')); return; }
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1) return;
 
   e.respondWith((async () => {
     const c = await caches.open(CACHE);

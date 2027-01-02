@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.11-20270102">
+<meta name="app-build" content="3.25.12-20270102">
 <script>
 /* v3.25.9 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.11 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.12 · faça um novo login</div>
     <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
@@ -1833,6 +1833,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   <button class="nav-tab active" onclick="showPage('master-req')" id="tab-master-req">📋 Requisições <span class="tab-badge" id="badge-req" style="display:none">0</span></button>
   <button class="nav-tab" id="tab-master-produtos" onclick="showPage('master-produtos')">📦 Produtos</button>
   <button class="nav-tab" onclick="showPage('master-contagem')" id="tab-master-contagem">📊 Contagem</button>
+  <button class="nav-tab" onclick="showPage('entradas-saldo')" id="tab-entradas-saldo">📥 Entradas &amp; Saldo</button>
   <button class="nav-tab" onclick="showPage('fim-ano')" id="tab-fim-ano-master">🎆 Inventário Fim de Ano</button>
   <button class="nav-tab" onclick="openPlanilhaBar()" id="tab-bar-planilha-master">🍸 Planilha Bar</button>
   <button class="nav-tab" onclick="showPage('master-estoque')" id="tab-master-estoque">🏪 Estoque</button>
@@ -1855,6 +1856,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   <button class="nav-tab" onclick="showPage('func-status')" id="tab-func-status">📬 Rastrear <span class="tab-badge" id="badge-func-status" style="display:none">!</span></button>
   <button class="nav-tab" onclick="showPage('recebimento')" id="tab-recebimento-func">📥 Recebimento</button>
   <button class="nav-tab" onclick="showPage('func-contagem')" id="tab-func-contagem">📊 Contagem</button>
+  <button class="nav-tab" onclick="showPage('entradas-saldo')" id="tab-entradas-saldo-func">📥 Entradas &amp; Saldo</button>
   <button class="nav-tab" onclick="showPage('fim-ano')" id="tab-fim-ano">🎆 Inventário Fim de Ano</button>
   <button class="nav-tab" onclick="openPlanilhaBar()" id="tab-bar-planilha" style="display:none">🍸 Planilha Bar</button>
   <button class="nav-tab" onclick="showPage('func-devolucao')" id="tab-func-devolucao" style="display:none">↩️ Devolução Estoque</button>
@@ -1882,6 +1884,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
       Expanda uma requisição para dar as <strong>baixas por item</strong>.
     </div>
     <button type="button" id="btnContagensFinalizadas" onclick="abrirContagensFinalizadas()" style="display:block;width:100%;margin:12px 0;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#1b5e20,#2e7d32,#43a047);color:#fff;font-size:1.12rem;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(27,94,32,.35)">✅ CONTAGENS FINALIZADAS <span id="btnContagensFinalizadasInfo" style="display:block;font-size:.82rem;font-weight:700;opacity:.95;margin-top:4px">Toque para ver quem já enviou e quem falta hoje</span></button>
+    <button type="button" id="btnEntradasSaldo" onclick="showPage('entradas-saldo')" style="display:block;width:100%;margin:12px 0;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#0d47a1,#1565c0,#1e88e5);color:#fff;font-size:1.12rem;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(21,101,192,.35)">📥 ENTRADAS &amp; SALDO <span style="display:block;font-size:.82rem;font-weight:700;opacity:.95;margin-top:4px">NF-e da BPO + Açougue/Produção + saldo do estoque (Ciclo 2027)</span></button>
     <div id="masterAlertasEstoque"></div>
     <div class="card">
       <div class="card-header">📋 REQUISIÇÕES RECEBIDAS</div>
@@ -1894,6 +1897,44 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div id="masterReqList">
       <div class="empty"><div class="icon">📭</div><p>Nenhuma requisição recebida ainda.<br>Funcionários precisam enviar pelo app.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- MASTER/EQUIPE: Entradas & Saldo (v3.25.12) -->
+<div class="page" id="page-entradas-saldo">
+  <style>
+    #page-entradas-saldo .es-chip{display:inline-block;padding:7px 12px;border-radius:999px;background:var(--card,#fff);border:1px solid var(--border,#ddd);font-size:.88rem;font-weight:700}
+    #page-entradas-saldo .es-linha{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--border,#eee)}
+  </style>
+  <div style="margin-top:16px">
+    <div class="info-banner">
+      📥 <strong>Entradas &amp; Saldo — Ciclo 2027</strong><br>
+      Entradas de NF-e do Protocolo (BPO), movimentos do Açougue/Produção e o saldo do estoque: inicial oficial de 02/01/2027 + entradas.
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-header">📌 RESUMO</div>
+      <div id="esResumo" style="padding:12px 16px"><p style="color:var(--muted);font-weight:700">⏳ Carregando…</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">🧾 ENTRADAS DA BPO (NF-e)</div>
+      <div id="esListaEntradas"><div class="empty"><div class="icon">📥</div><p>Carregando…</p></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">🏭 PRODUÇÃO / AÇOUGUE — CICLO 2027</div>
+      <div id="esListaProducao"><div class="empty"><div class="icon">🏭</div><p>Carregando…</p></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">📦 SALDO ATUAL POR PRODUTO</div>
+      <div style="padding:12px 16px 4px">
+        <input type="search" id="esBuscaSaldo" placeholder="🔎 Buscar produto ou código…" oninput="_esState.busca=this.value;_esRenderSaldo()" style="width:100%;padding:13px 14px;border:1px solid var(--border,#ccc);border-radius:12px;font-size:1rem">
+        <p id="esSaldoInfo" style="margin:8px 0 0;color:var(--muted);font-size:.85rem;font-weight:700"></p>
+      </div>
+      <div id="esSaldoBody"><div class="empty"><div class="icon">📦</div><p>Carregando…</p></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">🧮 SAÍDA CALCULADA</div>
+      <div id="esSaidaArea"><p style="padding:12px 16px;color:var(--muted);font-weight:700">⏳ Carregando…</p></div>
     </div>
   </div>
 </div>
@@ -3156,7 +3197,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.11'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.12'
     }));
   } catch(e) {}
 }
@@ -3184,7 +3225,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.11') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.12') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -3480,7 +3521,8 @@ function entrar(nome, setor, papel, opts) {
 function logout() {
   if (!confirm(`Sair da conta "${usuarioAtual}"?`)) return;
   // Remove listeners Firebase
-  if (db) { db.ref('requisicoes').off(); db.ref('contagens').off(); db.ref('devolucoes').off(); db.ref('mensagens').off(); db.ref('notificacoesMaster').off(); db.ref('avisos').off(); db.ref('produtosExtra').off(); db.ref('exclusoesNotif').off(); }
+  if (db) { db.ref('requisicoes').off(); db.ref('contagens').off(); db.ref('devolucoes').off(); db.ref('mensagens').off(); db.ref('notificacoesMaster').off(); db.ref('avisos').off(); db.ref('produtosExtra').off(); db.ref('exclusoesNotif').off(); db.ref('entradasBPO').off(); db.ref('producaoSync').off(); db.ref('produtosGestao').off(); db.ref('gestaoEstoque').off(); }
+  _esState = { entradas:null, producao:null, contagens:null, produtos:null, gestao:null, ouvindo:false, busca:'' };
   pararAlarmeRetirada();
   fecharChat();
   aplicarTemaSetor(null);
@@ -7879,6 +7921,7 @@ function showPage(id) {
   if (pg) pg.classList.add('active');
   if (tb) tb.classList.add('active');
   if (id === 'master-estoque') loadMasterEstoque();
+  if (id === 'entradas-saldo') abrirEntradasSaldo();
   if (id === 'recebimento') { limparRecebimento(); renderRecebimentosLocais(); }
   if (id === 'master-config') { atualizarStats(); renderHistoricoLocal(); renderCfgEstoquista(); }
   if (id === 'func-status') renderFuncReqStatus();
@@ -8102,9 +8145,351 @@ function escutarProdutosExtra() {
 }
 
 // ================================================================
+// 📥 ENTRADAS & SALDO (v3.25.12) — integração BPO → Estoque
+// Entradas de NF-e publicadas pela BPO no nó entradasBPO/{id},
+// movimentos do Açougue/Produção (producaoSync) e saldo =
+// estoque inicial oficial (contagem ESTOQUE 02/01/2027) + entradas
+// contabilizáveis. Item de Açougue NÃO soma aqui (entra pelo
+// Açougue via producaoSync). Valores (R$) só para o Master de
+// verdade; equipe/logística/operador veem só quantidades.
+// ================================================================
+
+/*ES-PURAS-INICIO*/
+function esNorm(v){ return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase().replace(/\s+/g,' '); }
+function esNum(v){ if(typeof v==='number') return isFinite(v)?v:0; var s=String(v==null?'':v).trim(); if(s.indexOf(',')!==-1) s=s.replace(/\./g,'').replace(',','.'); var n=parseFloat(s); return isFinite(n)?n:0; }
+function esR3(n){ return Math.round((Number(n)||0)*1000)/1000; }
+function esParseDataISO(v){
+  var s=String(v==null?'':v).trim();
+  var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[1]+'-'+m[2]+'-'+m[3];
+  m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  return '';
+}
+function esFmtDataBR(iso){ var p=String(iso||'').split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : String(iso||''); }
+// Catálogo código→nome/unidade a partir de produtosGestao + gestaoEstoque
+function esCatalogo(produtosGestao, gestaoEstoque){
+  var porCod={}, porNome={};
+  function registrar(cod, nome, un){
+    cod=String(cod==null?'':cod).trim(); nome=String(nome==null?'':nome).trim();
+    if(!cod && !nome) return;
+    var reg={cod:cod, nome:nome, un:String(un==null?'':un).trim()};
+    if(cod){ if(!porCod[cod] || (!porCod[cod].nome && nome)) porCod[cod]=reg; porCod[cod.toUpperCase()]=porCod[cod]; }
+    if(nome && cod && !porNome[esNorm(nome)]) porNome[esNorm(nome)]=reg;
+  }
+  var pg=produtosGestao||{};
+  (Array.isArray(pg)?pg:Object.keys(pg).map(function(k){return pg[k];})).forEach(function(p){ if(p&&typeof p==='object') registrar(p.cod, p.nome, p.un); });
+  var ge=gestaoEstoque||{};
+  Object.keys(ge).forEach(function(cod){ var g=ge[cod]; if(g&&typeof g==='object') registrar(cod, g.nome, g.un); });
+  return {porCod:porCod, porNome:porNome};
+}
+// Itens de uma contagem ESTOQUE: itensEstoque {"COD_NOME": qty}
+function esItensContagemEstoque(contagem){
+  var out=[]; var itens=(contagem&&contagem.itensEstoque)||{};
+  Object.keys(itens).forEach(function(chave){
+    var i=chave.indexOf('_');
+    var cod=i>0?chave.slice(0,i):chave;
+    var nome=i>0?chave.slice(i+1).replace(/_/g,' '):chave;
+    out.push({cod:String(cod).trim(), nome:String(nome).trim(), qty:esNum(itens[chave])});
+  });
+  return out;
+}
+function esContagemDataISO(c){
+  if(!c) return '';
+  var iso=esParseDataISO(c.dataISO||c.data||'');
+  if(iso) return iso;
+  if(c.timestamp){ var d=new Date(c.timestamp); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  return '';
+}
+// Inicial oficial = contagem ESTOQUE de 02/01/2027 (a mais recente do dia);
+// nova = contagem ESTOQUE posterior mais recente (fecha a saída).
+function esEscolherContagensEstoque(contagens){
+  var lista=Object.keys(contagens||{}).map(function(id){ var c=contagens[id]; return c?Object.assign({_id:id},c):null; })
+    .filter(function(c){ return c && esNorm(c.setor)==='ESTOQUE' && c.itensEstoque; })
+    .map(function(c){ c._dataISO=esContagemDataISO(c); return c; })
+    .sort(function(a,b){ return (a._dataISO<b._dataISO?-1:a._dataISO>b._dataISO?1:0) || ((a.timestamp||0)-(b.timestamp||0)); });
+  var inicial=null, nova=null;
+  lista.forEach(function(c){
+    if(c._dataISO==='2027-01-02') inicial=c;
+    else if(c._dataISO>'2027-01-02') nova=c;
+  });
+  return {inicial:inicial, nova:nova, todas:lista};
+}
+function esEntradaContabiliza(e){ return !!e && e.acougue!==true && e.contabilizaEstoque!==false; }
+function esQtdEntrada(e){
+  if(e.qtdFinal!==undefined && e.qtdFinal!==null && e.qtdFinal!=='') return esNum(e.qtdFinal);
+  var f=esNum(e.fator); return esR3(esNum(e.qtdNota)*(f||1));
+}
+// Índice de linhas do saldo. Código duplicado é produto DISTINTO
+// (ex.: M14 açafrão × M14 arroz), então a chave é código+nome.
+// De-para de uma entrada: código+nome → nome → código (se único).
+function esCriarIndice(catalogo){
+  catalogo=catalogo||{porCod:{},porNome:{}};
+  var linhas={}, porNome={}, porCod={};
+  function compacto(n){ return esNorm(n).replace(/ /g,''); }
+  function registrar(l, nomeOriginal){
+    linhas[l.chave]=l;
+    if(l.nome){ porNome[esNorm(l.nome)]=l.chave; porNome[compacto(l.nome)]=l.chave; }
+    if(nomeOriginal){ porNome[esNorm(nomeOriginal)]=l.chave; porNome[compacto(nomeOriginal)]=l.chave; }
+    if(l.cod){ var c=l.cod.toUpperCase(); (porCod[c]=porCod[c]||[]); if(porCod[c].indexOf(l.chave)===-1) porCod[c].push(l.chave); }
+  }
+  function achar(cod, nome, un, criar, estrito){
+    cod=String(cod==null?'':cod).trim(); nome=String(nome==null?'':nome).trim();
+    var nomeOriginal=nome;
+    var regCod=cod?(catalogo.porCod[cod]||catalogo.porCod[cod.toUpperCase()]):null;
+    if(!regCod && nome && catalogo.porNome[esNorm(nome)]) regCod=catalogo.porNome[esNorm(nome)];
+    var nomeCatalogo='';
+    if(regCod){ if(!cod) cod=regCod.cod; nomeCatalogo=regCod.nome||''; if(!un) un=regCod.un; }
+    if(!nome) nome=nomeCatalogo;
+    // Chave pelo nome ORIGINAL: nome do catálogo fundiria códigos duplicados.
+    var chave=(cod&&nome)?('cod:'+cod.toUpperCase()+'|'+compacto(nome)):(cod?('cod:'+cod.toUpperCase()):('nome:'+compacto(nome)));
+    var l=linhas[chave]||null;
+    if(!l && nomeOriginal && porNome[compacto(nomeOriginal)]){
+      var cand=linhas[porNome[compacto(nomeOriginal)]];
+      // Nome igual só funde se o código não conflitar (contagem preservada linha a linha)
+      if(cand && (!cod || !cand.cod || cand.cod.toUpperCase()===cod.toUpperCase())
+         && compacto(cand.nomeOriginal||cand.nome)===compacto(nomeOriginal)) l=cand;
+    }
+    if(!l && !estrito && nomeCatalogo && nomeOriginal && compacto(nomeOriginal)===compacto(nomeCatalogo) && porNome[compacto(nomeCatalogo)]) l=linhas[porNome[compacto(nomeCatalogo)]];
+    if(!l && cod && !nomeOriginal && porCod[cod.toUpperCase()] && porCod[cod.toUpperCase()].length===1) l=linhas[porCod[cod.toUpperCase()][0]];
+    if(!l && criar){
+      l={chave:chave, cod:cod, nome:nome||cod, nomeOriginal:nomeOriginal||nome, un:String(un==null?'':un).trim(), inicial:0, entradas:0, saldo:0};
+      registrar(l, nomeOriginal);
+      if(nomeCatalogo){ porNome[esNorm(nomeCatalogo)]=porNome[esNorm(nomeCatalogo)]||l.chave; porNome[compacto(nomeCatalogo)]=porNome[compacto(nomeCatalogo)]||l.chave; }
+    }
+    if(l){
+      if(!l.un && un) l.un=String(un).trim();
+      if(nomeOriginal && !porNome[compacto(nomeOriginal)]) porNome[compacto(nomeOriginal)]=l.chave;
+    }
+    return l;
+  }
+  return {linhas:linhas, registrar:registrar, achar:achar,
+    lista:function(){
+      var arr=Object.keys(linhas).map(function(k){return linhas[k];});
+      // Nome bonito do catálogo só quando o código é único (duplicado mantém o original)
+      arr.forEach(function(l){
+        if(l.cod && porCod[l.cod.toUpperCase()] && porCod[l.cod.toUpperCase()].length===1){
+          var reg=catalogo.porCod[l.cod]||catalogo.porCod[l.cod.toUpperCase()];
+          if(reg && reg.nome) l.nome=reg.nome;
+        }
+      });
+      return arr.sort(function(a,b){ return esNorm(a.nome)<esNorm(b.nome)?-1:1; });
+    }};
+}
+// Saldo por produto = inicial + entradas BPO contabilizáveis.
+function esCalcularSaldo(inicialItens, entradas, catalogo){
+  var idx=esCriarIndice(catalogo);
+  (inicialItens||[]).forEach(function(it){ var l=idx.achar(it.cod, it.nome, it.un, true, true); l.inicial=esR3(l.inicial+esNum(it.qty)); });
+  (entradas||[]).forEach(function(e){
+    if(!esEntradaContabiliza(e)) return;
+    var l=idx.achar(e.codEstoque, e.produtoEstoque||e.itemNota, e.unFinal||e.unNota, true);
+    l.entradas=esR3(l.entradas+esQtdEntrada(e));
+  });
+  return idx.lista().map(function(l){ l.saldo=esR3(l.inicial+l.entradas); return l; });
+}
+// Saída calculada = inicial + entradas − contagem nova.
+// Saída negativa não existe: vira positiva marcada ‡ (ajuste),
+// com o saldo final contado preservado.
+function esCalcularSaida(inicialItens, entradas, contagemNovaItens, catalogo){
+  var linhas=esCalcularSaldo(inicialItens, entradas, catalogo);
+  var idx=esCriarIndice(catalogo);
+  linhas.forEach(function(l){ l.contado=null; idx.registrar(l); });
+  (contagemNovaItens||[]).forEach(function(it){
+    var l=idx.achar(it.cod, it.nome, it.un, true, true);
+    if(l.contado===undefined) l.contado=null;
+    l.contado=esR3((l.contado||0)+esNum(it.qty));
+  });
+  return idx.lista().map(function(l){
+    if(l.contado===null || l.contado===undefined){ l.contado=null; l.saida=null; l.ajuste=false; return l; }
+    var bruta=esR3(l.inicial+l.entradas-l.contado);
+    l.ajuste=bruta<0;
+    l.saida=Math.abs(bruta);
+    l.saldoFinal=l.contado; // saldo contado preservado
+    return l;
+  });
+}
+// Dedupe visual do producaoSync: reenvio (mesma assinatura) conta uma vez.
+function esDedupeProducao(movs){
+  var vistos={}, out=[];
+  (movs||[]).slice().sort(function(a,b){ return (a&&a.ts||0)-(b&&b.ts||0); }).forEach(function(m){
+    if(!m||typeof m!=='object') return;
+    var sig=[m.tipo||'', String(m.cod||'').trim().toUpperCase(), esNum(m.qty), Math.round((Number(m.ts)||0)/60000)].join('|');
+    if(vistos[sig]) return;
+    vistos[sig]=true; out.push(m);
+  });
+  return out;
+}
+function esMovDataISO(m){
+  if(!m) return '';
+  var iso=esParseDataISO(m.data||'');
+  if(iso) return iso;
+  if(m.ts){ var d=new Date(m.ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  return '';
+}
+function esSepararCicloProducao(movs, corteISO){
+  var ciclo=[], antigos=0;
+  (movs||[]).forEach(function(m){
+    if(esMovDataISO(m)>=(corteISO||'2027-01-02')) ciclo.push(m); else antigos++;
+  });
+  ciclo.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  return {ciclo:ciclo, antigos:antigos};
+}
+/*ES-PURAS-FIM*/
+
+let _esState = { entradas:null, producao:null, contagens:null, produtos:null, gestao:null, ouvindo:false, busca:'' };
+const ES_TIPOS_PRODUCAO = {
+  entrada_mp:{rotulo:'🥩 MP entrou (compra)', cor:'#2e7d32'},
+  saida_mp:{rotulo:'🔪 MP saiu pra produção', cor:'#e65100'},
+  entrada_pa:{rotulo:'🍽️ Produto feito entrou (transformado)', cor:'#1565c0'},
+  saida_pa:{rotulo:'⬇️ Desceu pra cozinha', cor:'#6a1b9a'}
+};
+function esFmtQtd(n){ return esR3(n).toLocaleString('pt-BR',{maximumFractionDigits:3}); }
+function esFmtBRL(n){ return esNum(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function abrirEntradasSaldo(){ escutarEntradasSaldo(); renderEntradasSaldo(); }
+function escutarEntradasSaldo(){
+  if(!db || _esState.ouvindo) return;
+  _esState.ouvindo = true;
+  const ouvir = (no, campo) => db.ref(no).on('value', snap => {
+    _esState[campo] = snap.val() || {};
+    if(campo==='contagens' && (!contagensSnapshot || !Object.keys(contagensSnapshot).length)) contagensSnapshot = _esState.contagens;
+    renderEntradasSaldo();
+  }, () => { if(_esState[campo]===null) _esState[campo] = {}; renderEntradasSaldo(); });
+  ouvir('entradasBPO','entradas');
+  ouvir('producaoSync','producao');
+  ouvir('contagens','contagens');
+  ouvir('produtosGestao','produtos');
+  ouvir('gestaoEstoque','gestao');
+}
+function _esEntradasLista(){
+  const obj = _esState.entradas || {};
+  return Object.keys(obj).map(id => Object.assign({_id:id}, obj[id]||{}))
+    .sort((a,b) => {
+      const da = esParseDataISO(a.dataRecebimento||a.dataEmissao||''), db2 = esParseDataISO(b.dataRecebimento||b.dataEmissao||'');
+      if(da!==db2) return da<db2?1:-1;
+      return (Number(b.criadoEm)||0)-(Number(a.criadoEm)||0);
+    });
+}
+function renderEntradasSaldo(){
+  const page = document.getElementById('page-entradas-saldo');
+  if(!page || !page.classList.contains('active')) return;
+  const verValores = (typeof ehMasterDeVerdade==='function' && ehMasterDeVerdade());
+  const carregando = _esState.entradas===null || _esState.contagens===null;
+  const entradas = _esEntradasLista();
+  const contabilizaveis = entradas.filter(esEntradaContabiliza);
+  const acougue = entradas.filter(e => e.acougue===true || e.contabilizaEstoque===false);
+  const contagens = _esState.contagens || contagensSnapshot || {};
+  const escolha = esEscolherContagensEstoque(contagens);
+  const inicialItens = escolha.inicial ? esItensContagemEstoque(escolha.inicial) : [];
+  const catalogo = esCatalogo(_esState.produtos, _esState.gestao);
+  const saldo = esCalcularSaldo(inicialItens, entradas, catalogo);
+  const movsBrutos = Object.keys(_esState.producao||{}).map(id => Object.assign({_id:id}, (_esState.producao||{})[id]||{}));
+  const movs = esDedupeProducao(movsBrutos);
+  const ciclo = esSepararCicloProducao(movs, '2027-01-02');
+
+  const resumo = document.getElementById('esResumo');
+  if(resumo){
+    resumo.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<span class="es-chip">📥 Entradas BPO: <b>'+entradas.length+'</b></span>' +
+      '<span class="es-chip">✅ Somam no saldo: <b>'+contabilizaveis.length+'</b></span>' +
+      '<span class="es-chip">🥩 Pelo Açougue: <b>'+acougue.length+'</b></span>' +
+      '<span class="es-chip">🏭 Produção Ciclo 2027: <b>'+ciclo.ciclo.length+'</b></span>' +
+      '<span class="es-chip">📦 Produtos no saldo: <b>'+saldo.length+'</b></span>' +
+      '</div>' +
+      (carregando ? '<p style="margin:10px 0 0;color:var(--muted);font-weight:700">⏳ Carregando dados do Firebase…</p>' :
+       escolha.inicial
+        ? '<p style="margin:10px 0 0;font-weight:700">🏁 Estoque inicial oficial: contagem ESTOQUE de 02/01/2027'+(escolha.inicial.responsavel?' ('+_esc(escolha.inicial.responsavel)+')':'')+' · '+inicialItens.length+' itens. Saldo = inicial + entradas da BPO.</p>'
+        : '<p style="margin:10px 0 0;font-weight:800;color:#b71c1c">⚠️ Contagem ESTOQUE de 02/01/2027 (estoque inicial oficial) não encontrada ainda — o saldo mostra só as entradas.</p>') +
+      (verValores ? '' : '<p style="margin:6px 0 0;color:var(--muted);font-size:.85rem">👁️ Você vê só quantidades. Valores (R$) aparecem só para o Master.</p>');
+  }
+
+  const listaE = document.getElementById('esListaEntradas');
+  if(listaE){
+    if(!entradas.length){
+      listaE.innerHTML = '<div class="empty"><div class="icon">📥</div><p>'+(carregando?'Carregando…':'Nenhuma entrada da BPO ainda.<br>Quando o Protocolo NF-e publicar uma nota, ela aparece aqui na hora.')+'</p></div>';
+    } else {
+      listaE.innerHTML = entradas.slice(0,100).map(e => {
+        const data = esFmtDataBR(esParseDataISO(e.dataRecebimento||e.dataEmissao||'')) || '—';
+        const nome = e.produtoEstoque || e.itemNota || 'Produto sem nome';
+        const ehAcougue = e.acougue===true || e.contabilizaEstoque===false;
+        return '<div class="es-linha">' +
+          '<div style="flex:1;min-width:0"><div style="font-weight:800">'+_esc(nome)+(e.codEstoque?' <span style="color:var(--muted);font-size:.8rem">('+_esc(e.codEstoque)+')</span>':'')+'</div>' +
+          '<div style="font-size:.82rem;color:var(--muted)">'+_esc(data)+' · '+_esc(e.fornecedor||'Fornecedor —')+(e.numeroNF?' · NF '+_esc(e.numeroNF):'')+'</div>' +
+          (ehAcougue?'<div style="font-size:.82rem;font-weight:800;color:#b71c1c">🥩 vai pelo Açougue — não soma aqui</div>':'') +
+          '</div>' +
+          '<div style="text-align:right;white-space:nowrap"><div style="font-weight:900;font-size:1.05rem">+'+esFmtQtd(esQtdEntrada(e))+' '+_esc(e.unFinal||e.unNota||'')+'</div>' +
+          (verValores && e.valorTotal!==undefined ? '<div style="font-size:.82rem;color:var(--muted)">'+esFmtBRL(e.valorTotal)+'</div>' : '') +
+          '</div></div>';
+      }).join('') + (entradas.length>100 ? '<p style="padding:8px 16px;color:var(--muted);font-size:.85rem">Mostrando as 100 mais recentes de '+entradas.length+'.</p>' : '');
+    }
+  }
+
+  const listaP = document.getElementById('esListaProducao');
+  if(listaP){
+    let html = '';
+    if(!ciclo.ciclo.length){
+      html = '<div class="empty"><div class="icon">🏭</div><p>Nenhum movimento da Produção/Açougue no Ciclo 2027 ainda.</p></div>';
+    } else {
+      html = ciclo.ciclo.slice(0,100).map(m => {
+        const t = ES_TIPOS_PRODUCAO[m.tipo] || {rotulo:_esc(m.tipo||'Movimento'), cor:'#555'};
+        const data = esFmtDataBR(esMovDataISO(m));
+        return '<div class="es-linha">' +
+          '<div style="flex:1;min-width:0"><div style="font-weight:800">'+_esc(m.nome||m.cod||'Item')+(m.cod?' <span style="color:var(--muted);font-size:.8rem">('+_esc(m.cod)+')</span>':'')+'</div>' +
+          '<div style="font-size:.82rem;font-weight:700;color:'+t.cor+'">'+t.rotulo+'</div>' +
+          '<div style="font-size:.82rem;color:var(--muted)">'+_esc(data)+(m.user?' · '+_esc(m.user):'')+'</div></div>' +
+          '<div style="text-align:right;white-space:nowrap"><div style="font-weight:900;font-size:1.05rem">'+esFmtQtd(m.qty)+' '+_esc(m.un||'')+'</div>' +
+          (verValores && m.valorTotal!==undefined ? '<div style="font-size:.82rem;color:var(--muted)">'+esFmtBRL(m.valorTotal)+'</div>' : '') +
+          '</div></div>';
+      }).join('') + (ciclo.ciclo.length>100 ? '<p style="padding:8px 16px;color:var(--muted);font-size:.85rem">Mostrando os 100 mais recentes de '+ciclo.ciclo.length+'.</p>' : '');
+    }
+    if(ciclo.antigos) html += '<p style="padding:8px 16px;color:var(--muted);font-size:.85rem">🗂️ '+ciclo.antigos+' movimento(s) de 2026 (ciclo anterior) fora desta lista.</p>';
+    listaP.innerHTML = html;
+  }
+
+  _esRenderSaldo(saldo);
+  _esRenderSaida(escolha, inicialItens, entradas, catalogo);
+}
+function _esRenderSaldo(saldoPronto){
+  const corpo = document.getElementById('esSaldoBody');
+  if(!corpo) return;
+  let saldo = saldoPronto;
+  if(!saldo){
+    const contagens = _esState.contagens || contagensSnapshot || {};
+    const escolha = esEscolherContagensEstoque(contagens);
+    saldo = esCalcularSaldo(escolha.inicial?esItensContagemEstoque(escolha.inicial):[], _esEntradasLista(), esCatalogo(_esState.produtos,_esState.gestao));
+  }
+  const busca = esNorm(_esState.busca);
+  const linhas = busca ? saldo.filter(l => esNorm(l.nome).indexOf(busca)!==-1 || esNorm(l.cod).indexOf(busca)!==-1) : saldo;
+  const info = document.getElementById('esSaldoInfo');
+  if(info) info.textContent = linhas.length + ' produto(s)' + (busca?' na busca':'') + ' · inicial 02/01/2027 + entradas BPO';
+  corpo.innerHTML = linhas.length ? linhas.map(l =>
+    '<div class="es-linha"><div style="flex:1;min-width:0"><div style="font-weight:800">'+_esc(l.nome)+(l.cod?' <span style="color:var(--muted);font-size:.8rem">('+_esc(l.cod)+')</span>':'')+'</div>' +
+    '<div style="font-size:.82rem;color:var(--muted)">inicial '+esFmtQtd(l.inicial)+' + entradas '+esFmtQtd(l.entradas)+'</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;font-weight:900;font-size:1.08rem">'+esFmtQtd(l.saldo)+' <span style="font-size:.8rem;color:var(--muted)">'+_esc(l.un||'')+'</span></div></div>'
+  ).join('') : '<div class="empty"><div class="icon">🔎</div><p>Nenhum produto encontrado.</p></div>';
+}
+function _esRenderSaida(escolha, inicialItens, entradas, catalogo){
+  const area = document.getElementById('esSaidaArea');
+  if(!area) return;
+  if(!escolha.nova){
+    area.innerHTML = '<p style="padding:12px 16px;font-weight:700;line-height:1.5">🧮 A <b>saída calculada</b> fecha na próxima contagem física do ESTOQUE (depois de 02/01/2027):<br>saída = estoque inicial + entradas − contagem nova.<br><span style="color:var(--muted);font-weight:600">Assim que a nova contagem for enviada, ela aparece aqui automaticamente.</span></p>';
+    return;
+  }
+  const linhas = esCalcularSaida(inicialItens, entradas, esItensContagemEstoque(escolha.nova), catalogo);
+  const dataNova = esFmtDataBR(escolha.nova._dataISO);
+  area.innerHTML =
+    '<p style="padding:12px 16px 4px;font-weight:700">Fechamento com a contagem ESTOQUE de '+_esc(dataNova)+(escolha.nova.responsavel?' ('+_esc(escolha.nova.responsavel)+')':'')+': saída = inicial + entradas − contado.</p>' +
+    linhas.map(l =>
+      '<div class="es-linha"><div style="flex:1;min-width:0"><div style="font-weight:800">'+_esc(l.nome)+(l.cod?' <span style="color:var(--muted);font-size:.8rem">('+_esc(l.cod)+')</span>':'')+'</div>' +
+      '<div style="font-size:.82rem;color:var(--muted)">inicial '+esFmtQtd(l.inicial)+' + entradas '+esFmtQtd(l.entradas)+' − contado '+(l.contado===null?'—':esFmtQtd(l.contado))+'</div></div>' +
+      '<div style="text-align:right;white-space:nowrap"><div style="font-weight:900;font-size:1.05rem">saída '+(l.saida===null?'—':esFmtQtd(l.saida)+(l.ajuste?' ‡':''))+' <span style="font-size:.8rem;color:var(--muted)">'+_esc(l.un||'')+'</span></div>' +
+      '<div style="font-size:.82rem;color:var(--muted)">saldo '+(l.contado===null?'—':esFmtQtd(l.contado))+'</div></div></div>'
+    ).join('') +
+    '<p style="padding:8px 16px;color:var(--muted);font-size:.85rem">‡ saldo ajustado: a saída calculada ficaria negativa (entrou mais do que o registrado); entra positiva e o saldo final contado fica preservado.</p>';
+}
+
+// ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.11'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.12'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9944,7 +10329,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.11', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.12', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9972,12 +10357,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.11');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.12');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.11');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.12');
     });
   });
 }
@@ -10064,7 +10449,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.11-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.12-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
