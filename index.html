@@ -4,9 +4,9 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.5-20270102">
+<meta name="app-build" content="3.25.6-20270102">
 <script>
-/* v3.25.5 — reset único de logins salvos neste aparelho.
+/* v3.25.6 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
    requisições, contagens, inventário, catálogo, fila offline ou rascunhos. */
 (function(){
@@ -24,7 +24,7 @@
 })();
 </script>
 <script>
-/* v3.25.5 — watchdog anti-travamento da tela inicial: se em 5s o app não
+/* v3.25.6 — watchdog anti-travamento da tela inicial: se em 5s o app não
    mostrou login nem página ativa, força a tela de login; overlay de
    reinicialização preso por mais de 8s é removido. Não apaga dados. */
 (function(){
@@ -41,7 +41,7 @@
 })();
 </script>
 <script>
-/* v3.25.5 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
+/* v3.25.6 — saudação da contagem, SOMENTE em 2027-01-02 (data local do aparelho):
    1ª abertura: bonequinho do Elton desejando Feliz Ano Novo e chamando para a
    contagem de fim de ano. 2ª abertura: agradecimento curto, uma vez só.
    3ª em diante e de 2027-01-03 em diante: nada. Estado por aparelho em
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.5 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.6 · faça um novo login</div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
     <div class="login-mode-toggle">
@@ -1917,6 +1917,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
           <option value="CONFEITARIA">CONFEITARIA</option>
           <option value="BAR">BAR</option>
           <option value="COZINHA">COZINHA</option>
+          <option value="ACOUGUE">AÇOUGUE</option>
         </select>
       </div>
       <div class="form-group" id="mContagemSubWrap" style="display:none">
@@ -2416,6 +2417,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
           <option value="CONFEITARIA">CONFEITARIA</option>
           <option value="BAR">BAR</option>
           <option value="COZINHA">COZINHA</option>
+          <option value="ACOUGUE">AÇOUGUE</option>
         </select>
       </div>
       <div class="form-group" id="fContagemSubWrap" style="display:none">
@@ -2475,6 +2477,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
           <option value="CONFEITARIA">CONFEITARIA</option>
           <option value="BAR">BAR</option>
           <option value="COZINHA">COZINHA</option>
+          <option value="ACOUGUE">AÇOUGUE</option>
         </select>
       </div>
       <div class="form-group" id="aContagemSubWrap" style="display:none">
@@ -2493,6 +2496,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
   </div>
   <div id="aContagemArea"><div class="empty"><div class="icon">🎆</div><p>Selecione o setor</p></div></div>
   <div class="action-bar no-print" id="aContagemActionBar" style="display:none">
+    <button class="btn btn-primary" onclick="document.getElementById('ppSecao_ano')?.scrollIntoView({behavior:'smooth',block:'start'})">🏭 Produção Própria</button>
     <button class="btn btn-success" onclick="gerarPDFContagem('ano')">📄 PDF</button>
     <button class="btn btn-accent" onclick="enviarFimAno()">🎆 Enviar Inventário</button>
     <button class="btn btn-secondary" onclick="limparFimAno()">🗑️ Limpar</button>
@@ -3130,7 +3134,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.5'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.6'
     }));
   } catch(e) {}
 }
@@ -3158,7 +3162,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.5') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.6') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -5524,7 +5528,8 @@ function enviarContagem() {
     if (allowed.has(k) && v !== '' && v !== undefined && v !== null) itensEstoqueFiltrados[k] = v;
   });
   const prodProprio = (s.prodProprio || []).filter(pp => pp.nome && pp.qty !== '');
-  const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length;
+  const ppFiltrados = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
+  const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length + ppFiltrados.length;
   if (!nPreench && !prodProprio.length) {
     toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return;
   }
@@ -6144,6 +6149,7 @@ function ensureContagem(setor) {
   if (!localState.contagem) localState.contagem = {};
   if (!localState.contagem[setor]) localState.contagem[setor] = {resp:'', periodo:'semanal', itens:{}, itensEstoque:{}, prodProprio:[]};
   if (!localState.contagem[setor].itensEstoque) localState.contagem[setor].itensEstoque = {};
+  if (!Array.isArray(localState.contagem[setor].prodProprio)) localState.contagem[setor].prodProprio = [];
 }
 
 // ================================================================
@@ -6199,10 +6205,11 @@ function _subContagemAtual(modo, setor){
 // para nunca apagar nem misturar com a contagem semanal/mensal do setor.
 function ensureFimAno(setor){
   if (!localState.contagemFimAno) localState.contagemFimAno = {};
-  if (!localState.contagemFimAno[setor]) localState.contagemFimAno[setor] = {resp:'', itens:{}, itensEstoque:{}, obs:''};
+  if (!localState.contagemFimAno[setor]) localState.contagemFimAno[setor] = {resp:'', itens:{}, itensEstoque:{}, prodProprio:[], obs:''};
   const s = localState.contagemFimAno[setor];
   if (!s.itens) s.itens = {};
   if (!s.itensEstoque) s.itensEstoque = {};
+  if (!Array.isArray(s.prodProprio)) s.prodProprio = [];
   return s;
 }
 // Mapa completo (bebidas + embalagem + hortifruti) para relatórios/PDFs antigos
@@ -6262,6 +6269,99 @@ function atualizarContagemResumo(modo){
   const quando = window.__contSaved ? new Date(window.__contSaved).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
   el.innerHTML = `✅ Itens preenchidos: <b>${preench}</b> de <b>${total}</b> · ${quando ? '💾 salvo automaticamente às <b>'+quando+'</b>' : 'as alterações são salvas automaticamente neste aparelho'}`;
 }
+
+// ================================================================
+// 🏭 PRODUÇÃO PRÓPRIA na contagem (v3.25.6) — igual ao app de
+// Produção: itens que cada setor fez, para contar, em TODOS os
+// setores + opção de adicionar item à mão. Itens pré-listados
+// vêm das fichas do app de Produção (93 receitas semeadas:
+// Cozinha 30, Massaria 26, Confeitaria 25, Bar 8, Limpeza 4) e
+// do catálogo de produtos do Açougue (porções). Salva no campo
+// prodProprio da contagem (mesmo campo já usado/PDF/envio),
+// sem apagar contagem já lançada.
+// ================================================================
+const PRODUCAO_PROPRIA_ITENS = {"COZINHA": [{"nome": "Ragu de linguiça", "un": "kg"}, {"nome": "Pesto de manjeiricão", "un": "kg"}, {"nome": "Creme funghi", "un": "kg"}, {"nome": "Ovo perfeito", "un": "kg"}, {"nome": "Molho pomodoro", "un": "kg"}, {"nome": "Ragu de costela", "un": "kg"}, {"nome": "Farofa de alho", "un": "kg"}, {"nome": "Base risoto", "un": "kg"}, {"nome": "Molho Pecorino", "un": "kg"}, {"nome": "Creme carbonara", "un": "kg"}, {"nome": "Bisque", "un": "kg"}, {"nome": "Molho branco", "un": "kg"}, {"nome": "Mix de Funghi", "un": "porção"}, {"nome": "Ravioli de Mussarela", "un": "porção"}, {"nome": "Ravioli de brie", "un": "porção"}, {"nome": "Tortelli de vitello", "un": "porção"}, {"nome": "Gnocchi de lagosta", "un": "porção"}, {"nome": "Canelone", "un": "porção"}, {"nome": "Gnocchi trufado", "un": "porção"}, {"nome": "lasagna ragu de costela", "un": "porção"}, {"nome": "Cavatelli com Ragu", "un": "porção"}, {"nome": "Spaguetti carbonara", "un": "porção"}, {"nome": "Linguine cacio pepe", "un": "porção"}, {"nome": "Spaguett al mare", "un": "porção"}, {"nome": "Risoto de zucca", "un": "porção"}, {"nome": "Risoto de costela", "un": "porção"}, {"nome": "Risoto de lagosta", "un": "porção"}, {"nome": "Crosta de manteiga", "un": "kg"}, {"nome": "Molho roti", "un": "L"}, {"nome": "Molho gorgonzola", "un": "L"}], "MASSARIA": [{"nome": "Canelone", "un": "kg"}, {"nome": "Cavatelli", "un": "kg"}, {"nome": "Espinafre branqueado", "un": "un"}, {"nome": "Fetutine", "un": "kg"}, {"nome": "Fetutine Nero", "un": "kg"}, {"nome": "Fetutine Verde", "un": "kg"}, {"nome": "Gnocchi Roxo", "un": "kg"}, {"nome": "Gnocchi tradicional", "un": "kg"}, {"nome": "Gnocchi trufado", "un": "kg"}, {"nome": "Massa Lasanha", "un": "kg"}, {"nome": "Pure", "un": "kg"}, {"nome": "Purê", "un": "kg"}, {"nome": "Purê Roxo", "un": "kg"}, {"nome": "Ravioli Brie", "un": "kg"}, {"nome": "Ravioli Maçã", "un": "kg"}, {"nome": "Ravioli Mussarela", "un": "kg"}, {"nome": "Ravioli maçã", "un": "kg"}, {"nome": "Raviolone", "un": "kg"}, {"nome": "Recheio Brie", "un": "kg"}, {"nome": "Recheio Canelone", "un": "kg"}, {"nome": "Recheio Vitelo", "un": "kg"}, {"nome": "Recheio de Maçã", "un": "kg"}, {"nome": "Recheio mussarela", "un": "kg"}, {"nome": "Recheio queijos nobres", "un": "kg"}, {"nome": "Taglioline", "un": "kg"}, {"nome": "Tortelli", "un": "kg"}], "CONFEITARIA": [{"nome": "Biscoito amanteigado", "un": "kg"}, {"nome": "Brownie", "un": "kg"}, {"nome": "Brulle doce de leite", "un": "kg"}, {"nome": "Brulle nutella", "un": "kg"}, {"nome": "Café tiramisu", "un": "kg"}, {"nome": "Calda chocolate", "un": "kg"}, {"nome": "Calda frutas vermelhas", "un": "kg"}, {"nome": "Creme mascarpone", "un": "kg"}, {"nome": "Esfera de chocolate", "un": "kg"}, {"nome": "Focaccia", "un": "kg"}, {"nome": "Massa canole", "un": "kg"}, {"nome": "Merengue", "un": "kg"}, {"nome": "Mousse chocolate ao leite", "un": "kg"}, {"nome": "Mousse chocolate branco", "un": "kg"}, {"nome": "Mousse chocolate meio amargo", "un": "kg"}, {"nome": "Panacota de Cafe", "un": "kg"}, {"nome": "Panacota baunilha", "un": "kg"}, {"nome": "Petit gateau", "un": "kg"}, {"nome": "Pudim de leite", "un": "kg"}, {"nome": "Pão (torrada e crosta)", "un": "kg"}, {"nome": "Pão de ló baunilha", "un": "kg"}, {"nome": "Pão de ló chocolate", "un": "kg"}, {"nome": "Recheio canole", "un": "kg"}, {"nome": "Semifredo", "un": "kg"}, {"nome": "Suflê de chocolate", "un": "kg"}], "BAR": [{"nome": "Caipirinha", "un": "porção"}, {"nome": "Caipiroska", "un": "porção"}, {"nome": "Gin Tônica", "un": "porção"}, {"nome": "Aperol Spritz", "un": "porção"}, {"nome": "Negroni", "un": "porção"}, {"nome": "Whisky Dose", "un": "porção"}, {"nome": "Dose de Vodka", "un": "porção"}, {"nome": "Suco de Laranja", "un": "porção"}], "LIMPEZA": [{"nome": "Sanitizante de Bancadas", "un": "L"}, {"nome": "Limpeza de Piso", "un": "L"}, {"nome": "Higienização de Banheiro", "un": "L"}, {"nome": "Lavagem de Louças (dia)", "un": "dia"}], "ACOUGUE": [{"nome": "Ancho Porção", "un": "porção"}, {"nome": "Carpaccio", "un": "porção"}, {"nome": "Escalopinho", "un": "porção"}, {"nome": "Parmegiana", "un": "porção"}, {"nome": "Picadinho", "un": "porção"}, {"nome": "Tornedor", "un": "porção"}, {"nome": "Steak Tartar", "un": "porção"}, {"nome": "Recheio Massaria", "un": "porção"}, {"nome": "Recheio Lasanha", "un": "porção"}, {"nome": "Atum Porção", "un": "porção"}, {"nome": "Bacalhau Porção", "un": "porção"}, {"nome": "Camarão Porção", "un": "porção"}, {"nome": "Carpaccio de Polvo", "un": "porção"}, {"nome": "Pipoca de Camarão", "un": "porção"}, {"nome": "Lagosta Porção", "un": "porção"}, {"nome": "Lagosta Risoto", "un": "porção"}, {"nome": "Lula Porção", "un": "porção"}, {"nome": "Mix Mar", "un": "porção"}, {"nome": "Peixe Executivo", "un": "porção"}, {"nome": "Polvo Porção", "un": "porção"}, {"nome": "Salmão Porção", "un": "porção"}, {"nome": "Robalo Porção", "un": "porção"}, {"nome": "Cordeiro Porção", "un": "porção"}, {"nome": "Lagostins Porção", "un": "porção"}, {"nome": "Coxa", "un": "porção"}, {"nome": "Sobrecoxa", "un": "porção"}, {"nome": "Carne Moída", "un": "porção"}, {"nome": "Costelinha Suína", "un": "porção"}, {"nome": "Peito de Frango", "un": "porção"}], "ESTOQUE": [{"nome": "Ancho Porção", "un": "porção"}, {"nome": "Carpaccio", "un": "porção"}, {"nome": "Escalopinho", "un": "porção"}, {"nome": "Parmegiana", "un": "porção"}, {"nome": "Picadinho", "un": "porção"}, {"nome": "Tornedor", "un": "porção"}, {"nome": "Steak Tartar", "un": "porção"}, {"nome": "Recheio Massaria", "un": "porção"}, {"nome": "Recheio Lasanha", "un": "porção"}, {"nome": "Atum Porção", "un": "porção"}, {"nome": "Bacalhau Porção", "un": "porção"}, {"nome": "Camarão Porção", "un": "porção"}, {"nome": "Carpaccio de Polvo", "un": "porção"}, {"nome": "Pipoca de Camarão", "un": "porção"}, {"nome": "Lagosta Porção", "un": "porção"}, {"nome": "Lagosta Risoto", "un": "porção"}, {"nome": "Lula Porção", "un": "porção"}, {"nome": "Mix Mar", "un": "porção"}, {"nome": "Peixe Executivo", "un": "porção"}, {"nome": "Polvo Porção", "un": "porção"}, {"nome": "Salmão Porção", "un": "porção"}, {"nome": "Robalo Porção", "un": "porção"}, {"nome": "Cordeiro Porção", "un": "porção"}, {"nome": "Lagostins Porção", "un": "porção"}, {"nome": "Coxa", "un": "porção"}, {"nome": "Sobrecoxa", "un": "porção"}, {"nome": "Carne Moída", "un": "porção"}, {"nome": "Costelinha Suína", "un": "porção"}, {"nome": "Peito de Frango", "un": "porção"}]};
+function _ppItensSetor(setor){ return PRODUCAO_PROPRIA_ITENS[setor] || []; }
+function _ppState(modo, setor){
+  const s = modo === 'ano' ? ensureFimAno(setor) : (ensureContagem(setor), localState.contagem[setor]);
+  if (!Array.isArray(s.prodProprio)) s.prodProprio = [];
+  return s;
+}
+function _ppEntry(s, nome){ return (s.prodProprio||[]).find(pp => pp && pp.nome === nome); }
+function savePPQty(modo, setor, nome, val){
+  const s = _ppState(modo, setor);
+  const n = parseQtyBR(val);
+  if (n === null) return;
+  const it = _ppItensSetor(setor).find(x => x.nome === nome);
+  let e = _ppEntry(s, nome);
+  if (n === '') { if (e && e.origem === 'producao') s.prodProprio = s.prodProprio.filter(pp => pp !== e); }
+  else if (e) { e.qty = n; if (it && !e.unidade) e.unidade = it.un; }
+  else s.prodProprio.push({nome, qty:n, unidade: it ? it.un : '', obs:'', origem:'producao'});
+  saveLocalState(); marcarContagemSalva(modo);
+}
+function _ppRerender(modo, setor){
+  if (modo === 'ano') loadFimAno();
+  else if (modo === 'master') loadMasterContagem();
+  else renderFuncContagem(setor);
+}
+function addPPManual(modo, setor){
+  const nomeEl = document.getElementById('ppManNome_' + modo);
+  const qtyEl = document.getElementById('ppManQty_' + modo);
+  const unEl = document.getElementById('ppManUn_' + modo);
+  const nome = (nomeEl?.value || '').trim();
+  if (!nome) { toast('⚠️ Escreva o nome do item produzido'); nomeEl?.focus(); return; }
+  const n = parseQtyBR(qtyEl?.value || '');
+  const s = _ppState(modo, setor);
+  const e = _ppEntry(s, nome);
+  if (e) { e.qty = (n === '' || n === null) ? 0 : n; if (unEl?.value.trim()) e.unidade = unEl.value.trim(); }
+  else s.prodProprio.push({nome, qty:(n === '' || n === null) ? 0 : n, unidade:(unEl?.value || '').trim(), obs:'', origem:'manual'});
+  saveLocalState(); marcarContagemSalva(modo);
+  toast('✅ Item de produção própria adicionado!');
+  _ppRerender(modo, setor);
+}
+function removePPItem(modo, setor, nome){
+  const s = _ppState(modo, setor);
+  s.prodProprio = s.prodProprio.filter(pp => !(pp && pp.nome === nome));
+  saveLocalState(); marcarContagemSalva(modo);
+  _ppRerender(modo, setor);
+}
+function _ppHtml(setor, modo){
+  const s = _ppState(modo, setor);
+  const lista = _ppItensSetor(setor);
+  const nomesLista = new Set(lista.map(x => x.nome));
+  const manuais = (s.prodProprio||[]).filter(pp => pp && pp.nome && !nomesLista.has(pp.nome));
+  const preench = (s.prodProprio||[]).filter(pp => pp && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null).length;
+  let h = `<div class="card" id="ppSecao_${modo}" style="margin-bottom:12px;border:2px solid #ef6c00">
+    <div class="cat-title">🏭 PRODUÇÃO PRÓPRIA — o que o setor fez <span class="cont-cat-badge">${preench} lançado(s)</span></div>
+    <div style="padding:8px 12px 4px;font-size:.82rem;line-height:1.5">Conte o que vocês produziram${setor==='ESTOQUE' ? ' (porções do Açougue no estoque)' : ''}. Item zerado, marque <b>0</b>. Não achou na lista? Adicione <b>à mão</b> no fim desta seção.</div>`;
+  lista.forEach(it => {
+    const e = _ppEntry(s, it.nome);
+    const q = e && e.qty !== undefined ? e.qty : '';
+    h += `<div class="contagem-item">
+      <span class="item-cod" style="background:#fff3e0;color:#e65100">PP</span>
+      <span class="item-name">${_esc(it.nome)} <small style="color:var(--muted)">${_esc(it.un)}</small></span>
+      <input type="text" inputmode="decimal" autocomplete="off" class="cont-qty" style="min-height:48px;font-size:1.05rem" value="${fmtQtyBR(q)}" placeholder="0" data-nome="${_esc(it.nome)}" onfocus="this.select()" oninput="savePPQty('${modo}','${setor}',this.dataset.nome,this.value)">
+    </div>`;
+  });
+  manuais.forEach(pp => {
+    h += `<div class="contagem-item">
+      <span class="item-cod" style="background:#fff3e0;color:#e65100">PP</span>
+      <span class="item-name">${_esc(pp.nome)}${pp.unidade?` <small style="color:var(--muted)">${_esc(pp.unidade)}</small>`:''} <small style="color:var(--muted)">(à mão)</small></span>
+      <input type="text" inputmode="decimal" autocomplete="off" class="cont-qty" style="min-height:48px;font-size:1.05rem" value="${fmtQtyBR(pp.qty ?? '')}" placeholder="0" data-nome="${_esc(pp.nome)}" onfocus="this.select()" oninput="savePPQty('${modo}','${setor}',this.dataset.nome,this.value)">
+      <button aria-label="Remover item" data-nome="${_esc(pp.nome)}" onclick="removePPItem('${modo}','${setor}',this.dataset.nome)" style="background:#ffebee;border:none;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:1rem">✕</button>
+    </div>`;
+  });
+  h += `<div style="padding:10px 12px;border-top:1px dashed #ef6c00">
+      <div style="font-weight:800;font-size:.85rem;margin-bottom:8px">✍️ Adicionar item à mão</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="ppManNome_${modo}" placeholder="Nome do item produzido" style="flex:2 1 160px;min-height:48px;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:1rem">
+        <input type="text" inputmode="decimal" id="ppManQty_${modo}" placeholder="Qtd" style="flex:1 1 70px;min-height:48px;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:1rem">
+        <input type="text" id="ppManUn_${modo}" placeholder="Un (kg, porção...)" style="flex:1 1 90px;min-height:48px;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:1rem">
+        <button class="btn btn-primary" style="min-height:48px;flex:1 1 130px" onclick="addPPManual('${modo}','${setor}')">➕ Adicionar</button>
+      </div>
+    </div></div>`;
+  return h;
+}
 function _contagemHtml(setor, modo, tipo){
   const s = modo === 'ano' ? ensureFimAno(setor) : localState.contagem[setor];
   const isBarSetor = setor === 'BAR';
@@ -6304,18 +6404,7 @@ function _contagemHtml(setor, modo, tipo){
     });
     html += '</div>';
   });
-  if (s.prodProprio?.length > 0) {
-    html += '<div class="card" style="margin-bottom:12px"><div class="cat-title">🍳 PRODUÇÃO PRÓPRIA</div>';
-    s.prodProprio.forEach((pp, idx) => {
-      html += `<div class="contagem-item">
-        <span class="item-cod" style="background:#fff3e0;color:#e65100">PP</span>
-        <span class="item-name">${_esc(pp.nome)}${pp.obs?` <small style="color:var(--muted)">${_esc(pp.obs)}</small>`:''}</span>
-        <input type="text" inputmode="decimal" class="cont-qty" value="${fmtQtyBR(pp.qty||'')}" placeholder="0" oninput="saveFuncPPQty(${idx},'${setor}',this.value)">
-        <button onclick="fRemovePP(${idx},'${setor}')" style="background:#ffebee;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer">✕</button>
-      </div>`;
-    });
-    html += '</div>';
-  }
+  html += _ppHtml(setor, modo);
   const obsTxt = modo === 'ano' ? (s.obs || '') : ((s.obs && typeof s.obs === 'object') ? (s.obs[tipo] || '') : (tipo === 'semanal' ? (s.obs || '') : ''));
   const fnObs = modo === 'master' ? 'saveMasterContagemObs' : modo === 'ano' ? 'saveAnoObs' : 'saveFuncContagemObs';
   html += `<div class="card" style="margin-bottom:12px">
@@ -7464,7 +7553,7 @@ function gerarPDFContagem(modo) {
   });
   (s.prodProprio||[]).forEach(pp=>{
     n++;
-    rows+=`<tr><td class="num">${n}</td><td>PP</td><td>${_esc(pp.nome)} <small>(produção própria)</small></td><td class="q">${fmtQtyBR(pp.qty||'')}</td><td class="q">—</td>${isBarPDF?'<td class="q">—</td>':''}</tr>`;
+    rows+=`<tr><td class="num">${n}</td><td>PP</td><td>${_esc(pp.nome)} <small>(produção própria${pp.unidade?' · '+_esc(pp.unidade):''})</small></td><td class="q">${fmtQtyBR(pp.qty||'')}</td><td class="q">—</td>${isBarPDF?'<td class="q">—</td>':''}</tr>`;
   });
   const w=window.open('','_blank');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contagem ${setor} — ${tipoLabel}</title><style>
@@ -7560,7 +7649,7 @@ function limparFimAno(){
     const k = _contagemKey(it);
     delete s.itens[k]; delete s.itensEstoque[k];
   }));
-  s.obs = '';
+  s.obs = ''; s.prodProprio = [];
   saveLocalState(); loadFimAno();
   toast('🗑️ Inventário de Fim de Ano de ' + setor + ' limpo');
 }
@@ -7592,7 +7681,7 @@ function enviarFimAno(){
     hora: new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
     itens: itensFiltrados,
     itensEstoque: itensEstoqueFiltrados,
-    prodProprio: [],
+    prodProprio: ppFiltrados,
     obs: s.obs || '',
     origem: 'fim-ano'
   };
@@ -7864,7 +7953,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.5'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.6'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9539,7 +9628,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.5', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.6', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9567,12 +9656,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.5');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.6');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.5');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.6');
     });
   });
 }
@@ -9659,7 +9748,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.5-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.6-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
