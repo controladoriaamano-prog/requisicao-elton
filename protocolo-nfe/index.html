@@ -7314,7 +7314,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
 <script>
 /*BPO-MODULE-START*/
 /* ============================================================
-   BPO v1.1 · 02/01/2027 — Entradas BPO + Entrada e Saída (módulo injetado)
+   BPO v1.2 · 02/01/2027 — Entradas BPO + Entrada e Saída + Gestão de Estoque por data (módulo injetado)
    Não altera as telas/funções existentes: só adiciona aba, seção,
    envolve goTab/importarXML e publica registro a registro no RTDB
    do Requisição (entradasBPO / bpoConfig/dePara).
@@ -7322,7 +7322,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
    ============================================================ */
 (function(){
 'use strict';
-var BPO_VERSAO='BPO v1.1 · 02/01/2027';
+var BPO_VERSAO='BPO v1.2 · 02/01/2027';
 var RTDB='https://requisicao-elton-default-rtdb.firebaseio.com';
 var DATA_INICIAL='2027-01-02'; /* contagem ESTOQUE físico 02/01/2027 = estoque inicial oficial */
 
@@ -7612,13 +7612,231 @@ function resumirES(inicial,movs,catalogoPorCod,contagemNova){
     return l;
   });
 }
+
+/* ---------- Gestão de Estoque por data (v1.2): funções puras ---------- */
+function arred3(n){return Math.round(num(n)*1000)/1000;}
+function addDiasISO(iso,n){
+  var d=new Date(String(iso||DATA_INICIAL)+'T12:00:00');
+  d.setDate(d.getDate()+Number(n||0));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function diasEntreISO(a,b){
+  var x=new Date(String(a)+'T12:00:00'), y=new Date(String(b)+'T12:00:00');
+  return Math.round((y-x)/86400000);
+}
+function chaveProdutoGE(cod,nome){
+  cod=String(cod||'').trim();
+  return cod?('cod:'+cod):('nome:'+norm(nome));
+}
+function extrairAjustesGE(ajustes){
+  return (ajustes||[]).filter(Boolean).map(function(a){
+    var entrada=(a.tipo==='entrada_manual'||a.tipo==='correcao_entrada');
+    return{data:dataISOde(a.data),tipo:entrada?'entrada':'saida',
+      origem:a.tipo==='perda'?'Perda lançada (Gestão)':
+        (String(a.tipo||'').indexOf('correcao')===0?'Correção de saldo (Gestão)':
+        (entrada?'Entrada manual (Gestão)':'Saída manual (Gestão)')),
+      produto:a.produto||'',cod:a.cod||'',qtd:Math.abs(num(a.qtd)),un:a.un||'',
+      setor:'ESTOQUE',detalhe:(a.motivo||'')+(a.responsavel?' · '+a.responsavel:'')+
+        (a.saldoAlvo!=null?' · saldo alvo '+a.saldoAlvo:''),
+      valor:0,contabiliza:true,ajusteManual:true,ajusteId:a.id||''};
+  });
+}
+function montarProdutosGE(inicial,movs,catalogoPorCod){
+  var linhas={},ordem=[];
+  function linha(chave,cod,nome,un,grupo){
+    if(!linhas[chave]){linhas[chave]={chave:chave,cod:cod||'',nome:nome||'',un:un||'',
+      grupo:grupo||'',inicial:0,movs:[]};ordem.push(chave);}
+    var l=linhas[chave];
+    if(!l.nome&&nome)l.nome=nome;
+    if(!l.un&&un)l.un=un;
+    if(!l.grupo&&grupo)l.grupo=grupo;
+    return l;
+  }
+  function chaveDe(cod,nome){
+    if(cod&&linhas['cod:'+cod])return 'cod:'+cod;
+    if(nome&&linhas['nome:'+norm(nome)])return 'nome:'+norm(nome);
+    return chaveProdutoGE(cod,nome);
+  }
+  Object.keys(inicial||{}).forEach(function(k){
+    var cod=codDaChaveInicial(k);
+    var cat=(cod&&catalogoPorCod)?catalogoPorCod[cod]:null;
+    var nome=nomeDaChaveInicial(k,catalogoPorCod);
+    linha(chaveDe(cod,nome),cod,nome,cat?cat.un:'',cat?cat.grupo:'').inicial+=num(inicial[k]);
+  });
+  (movs||[]).forEach(function(m){
+    if(!m||!m.contabiliza)return;
+    if(String(m.data||'')<DATA_INICIAL)return;
+    var nome=m.produto||'';
+    if(!nome&&m.cod&&catalogoPorCod&&catalogoPorCod[m.cod])nome=catalogoPorCod[m.cod].nome;
+    if(!nome&&m.chaveItem)nome=nomeDaChaveInicial(m.chaveItem,catalogoPorCod);
+    var cat=(m.cod&&catalogoPorCod)?catalogoPorCod[m.cod]:null;
+    var l=linha(chaveDe(m.cod,nome),m.cod,nome,m.un||(cat?cat.un:''),cat?cat.grupo:'');
+    l.movs.push(m);
+  });
+  return ordem.map(function(k){
+    var l=linhas[k]; l.inicial=arred3(l.inicial);
+    l.movs.sort(function(a,b){return String(a.data).localeCompare(String(b.data));});
+    return l;
+  });
+}
+function fechamentoAteGE(fechamentos,data,excluirData){
+  var lista=(fechamentos||[]).filter(function(f){
+    return f&&f.dataContagem&&f.dataContagem<=data&&f.dataContagem!==excluirData;
+  }).sort(function(a,b){return String(b.dataContagem).localeCompare(String(a.dataContagem));});
+  return lista[0]||null;
+}
+function saldoAssinadoGE(prod,data,fechamentos,excluirFechData){
+  if(!prod||String(data||'')<DATA_INICIAL)return 0;
+  var fech=fechamentoAteGE(fechamentos,data,excluirFechData);
+  var saldo,desde;
+  if(fech){
+    saldo=num(fech.itensPorChave&&fech.itensPorChave[prod.chave]);
+    desde=fech.dataContagem;
+    (prod.movs||[]).forEach(function(m){
+      if(m.data>desde&&m.data<=data)saldo+=m.tipo==='entrada'?num(m.qtd):-num(m.qtd);
+    });
+  }else{
+    saldo=num(prod.inicial);
+    (prod.movs||[]).forEach(function(m){
+      if(m.data>=DATA_INICIAL&&m.data<=data)saldo+=m.tipo==='entrada'?num(m.qtd):-num(m.qtd);
+    });
+  }
+  return arred3(saldo);
+}
+function aberturaDiaGE(prod,data,fechamentos){
+  if(String(data||'')<=DATA_INICIAL)return arred3(prod?prod.inicial:0);
+  return saldoAssinadoGE(prod,addDiasISO(data,-1),fechamentos);
+}
+function kardexGE(prod,de,ate,fechamentos){
+  if(!prod)return[];
+  de=String(de||DATA_INICIAL); ate=String(ate||de);
+  if(de<DATA_INICIAL)de=DATA_INICIAL;
+  if(ate<de)ate=de;
+  if(diasEntreISO(de,ate)>365)ate=addDiasISO(de,365);
+  var dias=[],data=de;
+  while(data<=ate){
+    var abertura=aberturaDiaGE(prod,data,fechamentos);
+    var entradas=0,saidas=0,movsDia=[];
+    (prod.movs||[]).forEach(function(m){
+      if(m.data!==data)return;
+      movsDia.push(m);
+      if(m.tipo==='entrada')entradas+=num(m.qtd);else saidas+=num(m.qtd);
+    });
+    var esperado=arred3(abertura+entradas-saidas);
+    var fech=(fechamentos||[]).filter(function(f){return f&&f.dataContagem===data;})[0]||null;
+    var fechamento=esperado,ajusteInventario=0;
+    if(fech){
+      fechamento=arred3(num(fech.itensPorChave&&fech.itensPorChave[prod.chave]));
+      ajusteInventario=arred3(fechamento-esperado);
+    }
+    dias.push({data:data,abertura:abertura,entradas:arred3(entradas),saidas:arred3(saidas),
+      fechamentoEsperado:esperado,ajusteInventario:ajusteInventario,fechamento:fechamento,
+      aberturaExib:Math.abs(abertura),aberturaAjuste:abertura<0,
+      fechamentoExib:Math.abs(fechamento),fechamentoAjuste:fechamento<0,movs:movsDia});
+    data=addDiasISO(data,1);
+  }
+  return dias;
+}
+function ultimoPrecoGE(prod,ate){
+  var preco=0,data='';
+  (prod&&prod.movs||[]).forEach(function(m){
+    if(m.tipo==='entrada'&&num(m.qtd)>0&&num(m.valor)>0&&(!ate||m.data<=ate)&&m.data>=data){
+      data=m.data; preco=num(m.valor)/num(m.qtd);
+    }
+  });
+  return Math.round(preco*10000)/10000;
+}
+function resumoGestaoGE(inicial,movs,catalogoPorCod,opts){
+  opts=opts||{};
+  var de=opts.de||DATA_INICIAL, ate=opts.ate||opts.hoje||DATA_INICIAL;
+  var hoje=opts.hoje||ate, dataSaldo=opts.dataSaldo||hoje;
+  var minimos=opts.minimos||{}, fechamentos=opts.fechamentos||[];
+  var diasPeriodo=Math.max(1,diasEntreISO(de,ate)+1);
+  return montarProdutosGE(inicial,movs,catalogoPorCod).map(function(p){
+    var entradasPeriodo=0,saidasPeriodo=0,setores={};
+    p.movs.forEach(function(m){
+      if(m.setor)setores[m.setor]=1;
+      if(m.data>=de&&m.data<=ate){
+        if(m.tipo==='entrada')entradasPeriodo+=num(m.qtd);else saidasPeriodo+=num(m.qtd);
+      }
+    });
+    var saldoData=saldoAssinadoGE(p,dataSaldo,fechamentos);
+    var saldoAtual=saldoAssinadoGE(p,hoje,fechamentos);
+    var minimo=num(minimos[p.chave]&&minimos[p.chave].minimo!=null?minimos[p.chave].minimo:minimos[p.chave]);
+    var preco=ultimoPrecoGE(p,hoje);
+    var giroDia=saidasPeriodo/diasPeriodo;
+    var sugestao=Math.max(0,arred3(minimo-saldoAtual));
+    return{chave:p.chave,cod:p.cod,nome:p.nome,un:p.un,grupo:p.grupo,
+      setores:Object.keys(setores),inicial:p.inicial,
+      saldoData:saldoData,saldoDataExib:Math.abs(saldoData),saldoDataAjuste:saldoData<0,
+      saldoAtual:saldoAtual,saldoAtualExib:Math.abs(saldoAtual),saldoAtualAjuste:saldoAtual<0,
+      entradasPeriodo:arred3(entradasPeriodo),saidasPeriodo:arred3(saidasPeriodo),
+      giroDia:Math.round(giroDia*1000)/1000,
+      coberturaDias:(giroDia>0&&saldoAtual>0)?Math.round((saldoAtual/giroDia)*10)/10:null,
+      minimo:minimo,alertaMinimo:minimo>0&&saldoAtual<minimo,
+      sugestaoCompra:sugestao,ultimoPreco:preco,
+      valorEstoque:Math.round(Math.max(0,saldoAtual)*preco*100)/100,
+      valorSugestao:Math.round(sugestao*preco*100)/100,movs:p.movs};
+  });
+}
+function divergenciaInventarioGE(inicial,movs,catalogoPorCod,contagemItens,dataContagem,fechamentos){
+  var produtos=montarProdutosGE(inicial,movs,catalogoPorCod);
+  var porChave={}; produtos.forEach(function(p){porChave[p.chave]=p;});
+  var contados={};
+  Object.keys(contagemItens||{}).forEach(function(k){
+    var cod=codDaChaveInicial(k);
+    var nome=nomeDaChaveInicial(k,catalogoPorCod);
+    var chave=(cod&&porChave['cod:'+cod])?'cod:'+cod:
+      (porChave['nome:'+norm(nome)]?'nome:'+norm(nome):chaveProdutoGE(cod,nome));
+    contados[chave]=(contados[chave]||0)+num(contagemItens[k]);
+    if(!porChave[chave]){
+      var cat=(cod&&catalogoPorCod)?catalogoPorCod[cod]:null;
+      var novo={chave:chave,cod:cod,nome:nome,un:cat?cat.un:'',grupo:cat?cat.grupo:'',inicial:0,movs:[]};
+      produtos.push(novo); porChave[chave]=novo;
+    }
+  });
+  return produtos.map(function(p){
+    var esperado=saldoAssinadoGE(p,dataContagem,fechamentos,dataContagem);
+    var contado=arred3(num(contados[p.chave]));
+    var entradas=0;
+    p.movs.forEach(function(m){if(m.tipo==='entrada'&&m.data<=dataContagem)entradas+=num(m.qtd);});
+    var saidaOficial=arred3(p.inicial+entradas-contado);
+    var div=arred3(contado-esperado);
+    return{chave:p.chave,cod:p.cod,nome:p.nome,un:p.un,inicial:p.inicial,
+      entradasAteData:arred3(entradas),esperado:esperado,esperadoExib:Math.abs(esperado),
+      esperadoAjuste:esperado<0,contado:contado,
+      divergencia:Math.abs(div),divergenciaTipo:div>0?'sobra na contagem':(div<0?'falta na contagem':'bateu'),
+      saidaOficial:Math.abs(saidaOficial),saidaAjuste:saidaOficial<0};
+  }).sort(function(a,b){return b.divergencia-a.divergencia||String(a.nome).localeCompare(String(b.nome));});
+}
+function fechamentoPeriodoGE(inicial,movs,catalogoPorCod,de,ate,fechamentos){
+  return montarProdutosGE(inicial,movs,catalogoPorCod).map(function(p){
+    var dias=kardexGE(p,de,ate,fechamentos);
+    var entradas=0,saidas=0,ajusteInv=0;
+    dias.forEach(function(d){entradas+=d.entradas;saidas+=d.saidas;ajusteInv+=d.ajusteInventario;});
+    var abertura=dias.length?dias[0].abertura:0;
+    var fechamento=dias.length?dias[dias.length-1].fechamento:0;
+    var preco=ultimoPrecoGE(p,ate);
+    return{chave:p.chave,cod:p.cod,nome:p.nome,un:p.un,grupo:p.grupo,
+      abertura:abertura,aberturaExib:Math.abs(abertura),aberturaAjuste:abertura<0,
+      entradas:arred3(entradas),saidas:arred3(saidas),ajusteInventario:arred3(ajusteInv),
+      fechamento:fechamento,fechamentoExib:Math.abs(fechamento),fechamentoAjuste:fechamento<0,
+      ultimoPreco:preco,valorFechamento:Math.round(Math.max(0,fechamento)*preco*100)/100};
+  });
+}
+
 var BPO={VERSAO:BPO_VERSAO,DATA_INICIAL:DATA_INICIAL,norm:norm,num:num,sanitizarId:sanitizarId,
   idEntrada:idEntrada,chaveDePara:chaveDePara,aplicarFator:aplicarFator,
   sugerirProduto:sugerirProduto,parseItensXML:parseItensXML,montarEntradas:montarEntradas,
   codDaChaveInicial:codDaChaveInicial,nomeDaChaveInicial:nomeDaChaveInicial,
   calcularSaldo:calcularSaldo,calcularSaida:calcularSaida,resumirProducao:resumirProducao,
   dataISOde:dataISOde,chaveItemReq:chaveItemReq,extrairMovimentosES:extrairMovimentosES,
-  filtrarMovimentosES:filtrarMovimentosES,resumirES:resumirES};
+  filtrarMovimentosES:filtrarMovimentosES,resumirES:resumirES,
+  addDiasISO:addDiasISO,diasEntreISO:diasEntreISO,chaveProdutoGE:chaveProdutoGE,
+  extrairAjustesGE:extrairAjustesGE,montarProdutosGE:montarProdutosGE,
+  saldoAssinadoGE:saldoAssinadoGE,aberturaDiaGE:aberturaDiaGE,kardexGE:kardexGE,
+  ultimoPrecoGE:ultimoPrecoGE,resumoGestaoGE:resumoGestaoGE,
+  divergenciaInventarioGE:divergenciaInventarioGE,fechamentoPeriodoGE:fechamentoPeriodoGE};
 if(typeof window!=='undefined')window.BPO=BPO;
 if(typeof module!=='undefined'&&module.exports)module.exports=BPO;
 if(typeof document==='undefined')return;
@@ -7705,7 +7923,7 @@ function montarAbaEsecao(){
   /* versão visível na abertura */
   if(main&&!$('bpoVerStrip')){
     var strip=document.createElement('div'); strip.id='bpoVerStrip'; strip.className='bpo-ver-strip';
-    strip.innerHTML='📥📤 <b>'+BPO_VERSAO+'</b> — abas <b>Entradas BPO</b> e <b>Entrada e Saída</b> ativas · Gestão, valores só aqui';
+    strip.innerHTML='📦 <b>'+BPO_VERSAO+'</b> — abas <b>Entradas BPO</b>, <b>Entrada e Saída</b> e <b>Gestão de Estoque</b> ativas · Gestão, valores só aqui';
     main.insertBefore(strip,main.firstChild);
   }
   $('bpoReceb').value=hojeISO();
@@ -7728,17 +7946,19 @@ function envolverGoTab(){
   if(typeof window.goTab!=='function'||window.goTab._bpo)return;
   var orig=window.goTab;
   window.goTab=function(p){
-    if(p==='bpo'||p==='bpoes'){
+    if(p==='bpo'||p==='bpoes'||p==='bpoestoque'){
       ['inicio','protocolo','boleto','nota','compras','pedidos','catalogo','gestao','tributario','arquivo']
         .forEach(function(x){var s=$('p-'+x);if(s)s.style.display='none';});
       document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.p===p);});
       var sec=$('p-bpo'); if(sec)sec.style.display=(p==='bpo')?'':'none';
       var secES=$('p-bpoes'); if(secES)secES.style.display=(p==='bpoes')?'':'none';
-      if(p==='bpo')listarNotas(); else atualizarES();
+      var secGE=$('p-bpoestoque'); if(secGE)secGE.style.display=(p==='bpoestoque')?'':'none';
+      if(p==='bpo')listarNotas(); else if(p==='bpoes')atualizarES(); else atualizarGE();
       window.scrollTo({top:0,behavior:'smooth'}); return;
     }
     var sec=$('p-bpo'); if(sec)sec.style.display='none';
     var secES=$('p-bpoes'); if(secES)secES.style.display='none';
+    var secGE=$('p-bpoestoque'); if(secGE)secGE.style.display='none';
     return orig(p);
   };
   window.goTab._bpo=true;
@@ -7770,14 +7990,14 @@ function envolverImportar(){
 }
 
 /* ---------- catálogo do estoque (RTDB + local) ---------- */
-function addCatalogo(cod,nome,un){
+function addCatalogo(cod,nome,un,grupo){
   nome=String(nome||'').trim(); if(!nome)return;
   cod=String(cod||'').trim();
   var chave=cod?('cod:'+cod):('nome:'+norm(nome));
   if(catalogo._vistos[chave]){ /* completa unidade se faltava */
     if(un&&catalogoPorCod[cod]&&!catalogoPorCod[cod].un)catalogoPorCod[cod].un=un; return;}
   catalogo._vistos[chave]=1;
-  var p={cod:cod,nome:nome,un:un||''}; catalogo.push(p);
+  var p={cod:cod,nome:nome,un:un||'',grupo:grupo||''}; catalogo.push(p);
   if(cod)catalogoPorCod[cod]=p;
   catalogoPorNome[norm(nome)]=p;
 }
@@ -7785,12 +8005,12 @@ function carregarCatalogo(mostrarAviso){
   catalogo=[]; catalogo._vistos={}; catalogoPorCod={}; catalogoPorNome={};
   /* catálogo local do painel */
   try{((getST()&&getST().catalogo)||[]).forEach(function(p){
-    if(!p)return; addCatalogo(p.cod||p.codigo||p.id||'',p.nome||p.name||p.produto||p.descricao||'',p.un||p.unidade||'');
+    if(!p)return; addCatalogo(p.cod||p.codigo||p.id||'',p.nome||p.name||p.produto||p.descricao||'',p.un||p.unidade||'',p.grupo||p.categoria||p.setor||'');
   });}catch(e){}
   var jobs=['produtosGestao','gestaoEstoque'].map(function(no){
     return fetch(RTDB+'/'+no+'.json').then(function(r){return r.ok?r.json():null;})
       .then(function(d){if(d&&typeof d==='object')Object.keys(d).forEach(function(cod){
-        var p=d[cod]||{}; addCatalogo(p.cod||cod,p.nome||'',p.un||'');});})
+        var p=d[cod]||{}; addCatalogo(p.cod||cod,p.nome||'',p.un||'',p.grupo||p.categoria||p.setor||'');});})
       .catch(function(){});
   });
   return Promise.all(jobs).then(function(){
@@ -8224,6 +8444,489 @@ function csvResumoES(){
   baixarCSV('entrada-e-saida-resumo.csv',linhas);
 }
 
+
+/* ---------- tela Gestão de Estoque por data (v1.2) ---------- */
+var geMovs=[]; var geProdutos=[]; var geResumo=[]; var geCarregado=false;
+var geSelecionado=''; var geMinimos={}; var geFechamentos=[]; var geAjustes=[];
+function dataBRdeISO(iso){var p=String(iso||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):iso;}
+function sinalQ(n){return (n<0?'−':'')+fmtQ(Math.abs(n));}
+function montarAbaGE(){
+  var tabs=document.querySelector('.tabs');
+  if(tabs&&!document.querySelector('.tab[data-p="bpoestoque"]')){
+    var b=document.createElement('button'); b.className='tab bpo-tab'; b.dataset.p='bpoestoque';
+    b.textContent='📦 Gestão de Estoque';
+    var ref=document.querySelector('.tab[data-p="bpoes"]');
+    if(ref&&ref.nextSibling)tabs.insertBefore(b,ref.nextSibling); else tabs.appendChild(b);
+    b.addEventListener('click',function(){window.goTab('bpoestoque');});
+  }
+  var main=document.querySelector('main.app')||document.querySelector('main');
+  if(main&&!$('p-bpoestoque')){
+    var sec=document.createElement('section'); sec.id='p-bpoestoque'; sec.style.display='none';
+    sec.innerHTML=
+    '<div class="card bpo-card"><div class="bpo-ver">'+BPO_VERSAO+' · Gestão (valores só aqui)</div>'+
+    '<h2>📦 Gestão de Estoque por data</h2>'+
+    '<p class="bpo-hint">Estoque vivo, dia a dia: <b>abertura + entradas − saídas = fechamento</b>, desde o inicial oficial '+
+    'da contagem física de <b>02/01/2027</b>. Escolha a data para ver o estoque como estava naquele dia, toque num produto '+
+    'para abrir a ficha com o kardex, ajuste o mínimo e lance ajustes com motivo — sem apagar nenhum movimento original.</p>'+
+    '<div class="bpo-row">'+
+    '<button class="bpo-btn bpo-btn-ghost" data-ge-preset="hoje">Hoje</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" data-ge-preset="ontem">Ontem</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" data-ge-preset="semana">Semana</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" data-ge-preset="mes">Mês / ciclo</button></div>'+
+    '<div class="bpo-grid">'+
+    '<div><label class="bpo-lab">Estoque na data</label><input type="date" id="geDataSaldo" class="bpo-inp"></div>'+
+    '<div><label class="bpo-lab">Ordenar por</label><select id="geOrdem" class="bpo-inp">'+
+    '<option value="nome">Nome</option><option value="saldo">Saldo (menor primeiro)</option>'+
+    '<option value="valor">Valor em estoque</option><option value="giro">Giro / saídas</option>'+
+    '<option value="alerta">Alertas de mínimo</option></select></div>'+
+    '<div><label class="bpo-lab">Período de</label><input type="date" id="geDe" class="bpo-inp"></div>'+
+    '<div><label class="bpo-lab">Período até</label><input type="date" id="geAte" class="bpo-inp"></div>'+
+    '<div><label class="bpo-lab">Grupo / setor</label><select id="geGrupo" class="bpo-inp"><option value="">Todos</option></select></div>'+
+    '<div><label class="bpo-lab">Buscar produto</label><input id="geBusca" class="bpo-inp" placeholder="🔎 Nome ou código…"></div>'+
+    '</div>'+
+    '<div class="bpo-row"><button class="bpo-btn" id="geAtualizar">↻ Atualizar</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="geCsvFechamento">⬇️ CSV fechamento do período</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="gePdfFechamento">🖨️ PDF fechamento</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="geCsvCompras">⬇️ CSV sugestão de compra</button></div>'+
+    '<div id="geKpis"></div><div id="geStatus" class="bpo-status"></div></div>'+
+
+    '<div class="card bpo-card" id="geFichaCard" style="display:none"><h2>🧾 Ficha do produto</h2>'+
+    '<div id="geFicha"></div>'+
+    '<div class="bpo-row"><button class="bpo-btn bpo-btn-ghost" id="geCsvKardex">⬇️ CSV kardex do produto</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="gePdfKardex">🖨️ PDF kardex</button></div></div>'+
+
+    '<div class="card bpo-card"><h2>📦 Estoque na data escolhida</h2>'+
+    '<p class="bpo-hint" id="geListaInfo"></p><div id="geLista"></div></div>'+
+
+    '<div class="card bpo-card"><h2>✏️ Ajuste manual (Gestão)</h2>'+
+    '<p class="bpo-hint">Entrada manual, saída/perda ou correção de saldo — sempre com data, motivo e responsável. '+
+    'O ajuste vira um movimento próprio, identificado na ficha e no kardex; nada original é apagado.</p>'+
+    '<label class="bpo-lab">Produto</label><input id="geAjProduto" class="bpo-inp" list="bpoCatalogoList" placeholder="Buscar no catálogo…">'+
+    '<div class="bpo-grid">'+
+    '<div><label class="bpo-lab">Tipo</label><select id="geAjTipo" class="bpo-inp">'+
+    '<option value="entrada_manual">Entrada manual</option>'+
+    '<option value="saida_manual">Saída manual</option>'+
+    '<option value="perda">Perda</option>'+
+    '<option value="correcao">Correção de saldo (informar saldo alvo)</option></select></div>'+
+    '<div><label class="bpo-lab">Quantidade / saldo alvo</label><input id="geAjQtd" type="number" step="any" class="bpo-inp"></div>'+
+    '<div><label class="bpo-lab">Data</label><input type="date" id="geAjData" class="bpo-inp"></div>'+
+    '<div><label class="bpo-lab">Responsável</label><input id="geAjResp" class="bpo-inp" value="Elton"></div>'+
+    '</div>'+
+    '<label class="bpo-lab">Motivo (obrigatório)</label><input id="geAjMotivo" class="bpo-inp" placeholder="Ex.: quebra, contagem conferida, nota lançada à mão…">'+
+    '<button class="bpo-btn bpo-btn-big" id="geAjSalvar">✅ Lançar ajuste</button>'+
+    '<div id="geAjStatus" class="bpo-status"></div></div>'+
+
+    '<div class="card bpo-card"><h2>🧮 Inventário e divergência</h2><div id="geInventario" class="bpo-hint">Carregando…</div></div>'+
+
+    '<div class="card bpo-card"><h2>ℹ️ Como a gestão fecha</h2>'+
+    '<p class="bpo-hint">• <b>Kardex por data:</b> abertura do dia + entradas (XML, MP do Açougue, produto feito, ajuste) − saídas '+
+    '(requisição atendida por setor, MP pra produção, produto pra cozinha, perda/ajuste) = fechamento do dia.<br>'+
+    '• Requisição pendente não é saída. Item 🥩 Açougue do XML não soma — entra pela MP do Açougue, sem duplicar.<br>'+
+    '• Saldo que ficaria negativo aparece positivo com <b>‡</b> e explicação — é sinal de saída maior que entrada+inicial, para conferir.<br>'+
+    '• <b>Saída oficial</b> do período = inicial + entradas − contagem física nova. Fechar o inventário adota a contagem como novo inicial identificado, sem apagar o histórico.</p></div>';
+    var ref2=$('p-bpoes');
+    if(ref2&&ref2.parentNode===main)main.insertBefore(sec,ref2.nextSibling); else main.appendChild(sec);
+    var hoje=hojeISO();
+    $('geDataSaldo').value=hoje; $('geDe').value=DATA_INICIAL; $('geAte').value=hoje; $('geAjData').value=hoje;
+    sec.querySelectorAll('[data-ge-preset]').forEach(function(btn){
+      btn.addEventListener('click',function(){presetGE(btn.dataset.gePreset);});
+    });
+    ['geDataSaldo','geDe','geAte','geGrupo','geOrdem'].forEach(function(id){
+      $(id).addEventListener('change',renderGE);
+    });
+    $('geBusca').addEventListener('input',renderGE);
+    $('geAtualizar').addEventListener('click',atualizarGE);
+    $('geCsvFechamento').addEventListener('click',csvFechamentoGE);
+    $('gePdfFechamento').addEventListener('click',pdfFechamentoGE);
+    $('geCsvCompras').addEventListener('click',csvComprasGE);
+    $('geCsvKardex').addEventListener('click',csvKardexGE);
+    $('gePdfKardex').addEventListener('click',pdfKardexGE);
+    $('geAjSalvar').addEventListener('click',salvarAjusteGE);
+  }
+}
+function presetGE(p){
+  var hoje=hojeISO();
+  if(p==='hoje'){$('geDataSaldo').value=hoje;$('geDe').value=hoje;$('geAte').value=hoje;}
+  else if(p==='ontem'){var o=addDiasISO(hoje,-1);if(o<DATA_INICIAL)o=DATA_INICIAL;
+    $('geDataSaldo').value=o;$('geDe').value=o;$('geAte').value=o;}
+  else if(p==='semana'){var d=addDiasISO(hoje,-6);if(d<DATA_INICIAL)d=DATA_INICIAL;
+    $('geDataSaldo').value=hoje;$('geDe').value=d;$('geAte').value=hoje;}
+  else{$('geDataSaldo').value=hoje;$('geDe').value=DATA_INICIAL;$('geAte').value=hoje;}
+  renderGE();
+}
+function filtroGE(){
+  return{dataSaldo:($('geDataSaldo')||{}).value||hojeISO(),
+    de:($('geDe')||{}).value||DATA_INICIAL,ate:($('geAte')||{}).value||hojeISO(),
+    grupo:($('geGrupo')||{}).value||'',busca:($('geBusca')||{}).value||'',
+    ordem:($('geOrdem')||{}).value||'nome'};
+}
+function atualizarGE(){
+  var st=$('geStatus'); if(st)st.textContent='Buscando estoque, movimentos, mínimos e ajustes…';
+  return Promise.all([carregarCatalogo(false),buscarJSON('contagens'),buscarJSON('entradasBPO'),
+    buscarJSON('requisicoes'),buscarJSON('producaoSync'),buscarJSON('ajustesEstoque'),
+    buscarJSON('bpoConfig')]).then(function(res){
+    var contagens=res[1]||{},entradasNuvem=res[2]||{},reqs=res[3]||{},prod=res[4]||{};
+    var ajustesNuvem=res[5]||{},cfg=res[6]||{};
+    var lista=Object.keys(contagens).map(function(k){var c=contagens[k]||{};c._id=k;return c;})
+      .filter(function(c){return String(c.setor||'').toUpperCase()==='ESTOQUE'&&c.itensEstoque;});
+    var iniciais=lista.filter(function(c){return dataISOde(c.data)===DATA_INICIAL;})
+      .sort(function(a,b){return Object.keys(b.itensEstoque).length-Object.keys(a.itensEstoque).length;});
+    contagemInicial=iniciais[0]||contagemInicial;
+    var posteriores=lista.filter(function(c){return dataISOde(c.data)>DATA_INICIAL;})
+      .sort(function(a,b){return String(b.timestamp||'').localeCompare(String(a.timestamp||''));});
+    contagemNova=posteriores[0]||null;
+    var mapa={},locais=lsGet('bpoEntradas_v1',{});
+    Object.keys(locais).forEach(function(id){mapa[id]=locais[id];});
+    Object.keys(entradasNuvem||{}).forEach(function(id){mapa[id]=entradasNuvem[id];});
+    entradasCache=Object.keys(mapa).map(function(id){return mapa[id];});
+    var mapaAj={},ajLocais=lsGet('bpoAjustes_v1',{});
+    Object.keys(ajLocais).forEach(function(id){mapaAj[id]=ajLocais[id];});
+    Object.keys(ajustesNuvem||{}).forEach(function(id){mapaAj[id]=ajustesNuvem[id];});
+    geAjustes=Object.keys(mapaAj).map(function(id){return mapaAj[id];});
+    geMinimos=Object.assign({},lsGet('bpoMinimos_v1',{}),(cfg&&cfg.estoqueMinimo)||{});
+    var fechCfg=(cfg&&cfg.inventarioFechamentos)||{};
+    geFechamentos=Object.keys(fechCfg).map(function(k){return fechCfg[k];})
+      .concat(lsGet('bpoFechamentos_v1',[]))
+      .filter(function(f,i,arr){return f&&f.dataContagem&&
+        arr.findIndex(function(x){return x&&x.dataContagem===f.dataContagem;})===i;});
+    geMovs=extrairMovimentosES({entradas:entradasCache,
+      requisicoes:Object.keys(reqs||{}).map(function(k){return reqs[k];}),
+      producao:Object.keys(prod||{}).map(function(k){return prod[k];})})
+      .concat(extrairAjustesGE(geAjustes))
+      .filter(function(m){return String(m.data||'')>=DATA_INICIAL;});
+    var inicialItens=contagemInicial?contagemInicial.itensEstoque:{};
+    geProdutos=montarProdutosGE(inicialItens,geMovs,catalogoPorCod);
+    var sel=$('geGrupo');
+    if(sel){
+      var atual=sel.value,grupos={};
+      geProdutos.forEach(function(p){if(p.grupo)grupos[p.grupo]=1;});
+      geMovs.forEach(function(m){if(m.setor)grupos[m.setor]=1;});
+      sel.innerHTML='<option value="">Todos</option>'+Object.keys(grupos).sort()
+        .map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');
+      sel.value=atual;
+    }
+    geCarregado=true;
+    if(st)st.textContent='';
+    renderGE(); renderInventarioGE();
+  }).catch(function(err){
+    if(st)st.innerHTML='⚠️ Não consegui buscar os dados ('+esc(err&&err.message||err)+'). Confira a internet e toque Atualizar.';
+  });
+}
+function linhasGE(){
+  var f=filtroGE();
+  var inicialItens=contagemInicial?contagemInicial.itensEstoque:{};
+  geResumo=resumoGestaoGE(inicialItens,geMovs,catalogoPorCod,
+    {de:f.de,ate:f.ate,hoje:hojeISO(),dataSaldo:f.dataSaldo,minimos:geMinimos,fechamentos:geFechamentos});
+  var q=norm(f.busca);
+  var linhas=geResumo.filter(function(l){
+    if(q&&norm(l.nome).indexOf(q)<0&&norm(l.cod).indexOf(q)<0)return false;
+    if(f.grupo&&l.grupo!==f.grupo&&(l.setores||[]).indexOf(f.grupo)<0)return false;
+    return true;
+  });
+  linhas.sort(function(a,b){
+    if(f.ordem==='saldo')return a.saldoAtual-b.saldoAtual||String(a.nome).localeCompare(String(b.nome));
+    if(f.ordem==='valor')return b.valorEstoque-a.valorEstoque||String(a.nome).localeCompare(String(b.nome));
+    if(f.ordem==='giro')return b.saidasPeriodo-a.saidasPeriodo||String(a.nome).localeCompare(String(b.nome));
+    if(f.ordem==='alerta')return (b.alertaMinimo?1:0)-(a.alertaMinimo?1:0)||
+      (a.saldoAtual-a.minimo)-(b.saldoAtual-b.minimo);
+    return String(a.nome).localeCompare(String(b.nome));
+  });
+  return linhas;
+}
+function renderGE(){
+  if(!$('geKpis'))return;
+  if(!geCarregado){atualizarGE();return;}
+  var f=filtroGE(),linhas=linhasGE();
+  var alertas=geResumo.filter(function(l){return l.alertaMinimo;}).length;
+  var valorTotal=geResumo.reduce(function(a,l){return a+l.valorEstoque;},0);
+  var entP=geMovs.filter(function(m){return m.contabiliza&&m.tipo==='entrada'&&m.data>=f.de&&m.data<=f.ate;}).length;
+  var saiP=geMovs.filter(function(m){return m.contabiliza&&m.tipo==='saida'&&m.data>=f.de&&m.data<=f.ate;}).length;
+  $('geKpis').innerHTML='<div class="bpo-grid">'+
+    '<div class="bpo-kpi"><div class="bpo-hint">📦 Produtos no estoque</div><b>'+geResumo.length+'</b>'+
+    '<div class="bpo-hint">inicial 02/01/2027: '+(contagemInicial?Object.keys(contagemInicial.itensEstoque).length:0)+' itens contados</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">⚠️ Abaixo do mínimo</div><b>'+alertas+'</b>'+
+    '<div class="bpo-hint">toque em Ordenar: Alertas</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">📥 Entradas no período</div><b>'+entP+'</b><div class="bpo-hint">registros</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">📤 Saídas no período</div><b>'+saiP+'</b><div class="bpo-hint">registros</div></div>'+
+    (valorTotal?'<div class="bpo-kpi"><div class="bpo-hint">💰 Valor estimado em estoque</div><b>'+fmtR(valorTotal)+'</b>'+
+    '<div class="bpo-hint">saldo × último preço de entrada</div></div>':'')+'</div>';
+  $('geListaInfo').innerHTML='Saldo de <b>'+linhas.length+' produtos</b> em <b>'+esc(dataBRdeISO(f.dataSaldo))+'</b> · '+
+    'entradas/saídas do período '+esc(dataBRdeISO(f.de))+' a '+esc(dataBRdeISO(f.ate))+
+    '. Toque num produto para a ficha e o kardex dia a dia.';
+  $('geLista').innerHTML=linhas.slice(0,300).map(function(l){
+    return '<div class="bpo-saldo-item"><button class="bpo-btn bpo-btn-ghost" data-ge-prod="'+esc(l.chave)+
+      '" style="width:100%;text-align:left;min-height:56px">'+
+      '<span class="bpo-item-nome">'+esc(l.nome)+'</span>'+
+      (l.cod?' <span class="bpo-hint">('+esc(l.cod)+')</span>':'')+
+      (l.alertaMinimo?' <span class="bpo-tag">⚠️ abaixo do mínimo</span>':'')+
+      '<br><span class="bpo-saldo-conta">saldo na data <b class="bpo-saldo-total">'+fmtQ(l.saldoDataExib)+
+      (l.saldoDataAjuste?' ‡':'')+' '+esc(l.un||'')+'</b> · hoje <b>'+fmtQ(l.saldoAtualExib)+
+      (l.saldoAtualAjuste?' ‡':'')+'</b> · entradas <b>'+fmtQ(l.entradasPeriodo)+'</b> − saídas <b>'+
+      fmtQ(l.saidasPeriodo)+'</b>'+
+      (l.minimo?' · mínimo '+fmtQ(l.minimo):'')+
+      (l.sugestaoCompra?' · comprar <b>'+fmtQ(l.sugestaoCompra)+'</b>'+
+        (l.valorSugestao?' ('+fmtR(l.valorSugestao)+')':''):'')+
+      (l.coberturaDias!=null?' · cobertura ~'+fmtQ(l.coberturaDias)+' dias':'')+
+      (l.valorEstoque?' · '+fmtR(l.valorEstoque):'')+'</span></button></div>';
+  }).join('')+(linhas.length>300?'<p class="bpo-hint">Mostrando 300 de '+linhas.length+' — use a busca.</p>':'');
+  $('geLista').querySelectorAll('[data-ge-prod]').forEach(function(btn){
+    btn.addEventListener('click',function(){abrirFichaGE(btn.dataset.geProd);});
+  });
+  if(geSelecionado)renderFichaGE();
+}
+function produtoGE(chave){return geProdutos.filter(function(p){return p.chave===chave;})[0]||null;}
+function abrirFichaGE(chave){
+  geSelecionado=chave; renderFichaGE();
+  var card=$('geFichaCard'); if(card)card.scrollIntoView({behavior:'smooth'});
+}
+function renderFichaGE(){
+  var card=$('geFichaCard'),box=$('geFicha'); if(!card||!box)return;
+  var p=produtoGE(geSelecionado);
+  if(!p){card.style.display='none';return;}
+  card.style.display='';
+  var f=filtroGE();
+  var linha=geResumo.filter(function(l){return l.chave===p.chave;})[0]||{};
+  var dias=kardexGE(p,f.de,f.ate,geFechamentos);
+  var maxSaldo=Math.max.apply(null,dias.map(function(d){return Math.abs(d.fechamento);}).concat([1]));
+  var grafico=dias.map(function(d){
+    var h=Math.max(4,Math.round(Math.abs(d.fechamento)/maxSaldo*64));
+    return '<div title="'+esc(d.data)+': '+fmtQ(d.fechamentoExib)+'" style="flex:1;min-width:8px;'+
+      'height:'+h+'px;background:'+(d.fechamento<0?'#b45309':'#14532d')+';border-radius:4px 4px 0 0"></div>';
+  }).join('');
+  var movs=p.movs.filter(function(m){return m.data>=f.de&&m.data<=f.ate;})
+    .slice().sort(function(a,b){return String(b.data).localeCompare(String(a.data));});
+  box.innerHTML=
+    '<div class="bpo-item-nome">'+esc(p.nome)+(p.cod?' <span class="bpo-hint">('+esc(p.cod)+')</span>':'')+'</div>'+
+    '<p class="bpo-saldo-conta">Saldo hoje <b class="bpo-saldo-total">'+fmtQ(linha.saldoAtualExib||0)+
+    (linha.saldoAtualAjuste?' ‡':'')+' '+esc(p.un||'')+'</b>'+
+    (linha.saldoAtualAjuste?' <span class="bpo-hint">(‡ saídas passaram do inicial+entradas — conferir)</span>':'')+
+    ' · inicial 02/01/2027 <b>'+fmtQ(p.inicial)+'</b>'+
+    (p.grupo?' · '+esc(p.grupo):'')+
+    (linha.ultimoPreco?' · último preço <b>'+fmtR(linha.ultimoPreco)+'</b>':'')+
+    (linha.valorEstoque?' · valor em estoque <b>'+fmtR(linha.valorEstoque)+'</b>':'')+
+    (linha.coberturaDias!=null?' · cobertura ~<b>'+fmtQ(linha.coberturaDias)+' dias</b> pelo giro do período':'')+'</p>'+
+    '<div class="bpo-grid"><div><label class="bpo-lab">Estoque mínimo</label>'+
+    '<input id="geMinimo" type="number" step="any" min="0" class="bpo-inp" value="'+esc(linha.minimo||0)+'"></div>'+
+    '<div><label class="bpo-lab">&nbsp;</label><button class="bpo-btn" id="geSalvarMinimo" style="width:100%">Salvar mínimo</button></div></div>'+
+    (linha.sugestaoCompra?'<p class="bpo-warn" style="border-radius:12px;padding:12px">⚠️ Abaixo do mínimo: sugestão de compra '+
+      '<b>'+fmtQ(linha.sugestaoCompra)+' '+esc(p.un||'')+'</b>'+
+      (linha.valorSugestao?' · estimado '+fmtR(linha.valorSugestao):'')+'</p>':'')+
+    '<h3>📈 Saldo de fechamento por dia ('+esc(dataBRdeISO(f.de))+' a '+esc(dataBRdeISO(f.ate))+')</h3>'+
+    '<div style="display:flex;align-items:flex-end;gap:3px;height:72px;border-bottom:2px solid #d1d5db">'+grafico+'</div>'+
+    '<h3>🗓️ Kardex dia a dia</h3>'+dias.map(function(d){
+      return '<div class="bpo-saldo-item"><b>'+esc(dataBRdeISO(d.data))+'</b> · abertura <b>'+
+        fmtQ(d.aberturaExib)+(d.aberturaAjuste?' ‡':'')+'</b> + entradas <b>'+fmtQ(d.entradas)+
+        '</b> − saídas <b>'+fmtQ(d.saidas)+'</b>'+
+        (d.ajusteInventario?' · ajuste de inventário <b>'+sinalQ(d.ajusteInventario)+'</b>':'')+
+        ' = fechamento <b class="bpo-saldo-total">'+fmtQ(d.fechamentoExib)+
+        (d.fechamentoAjuste?' ‡':'')+' '+esc(p.un||'')+'</b></div>';
+    }).join('')+
+    '<h3>🧾 Movimentos do período ('+movs.length+')</h3>'+
+    (movs.length?movs.map(function(m){
+      return '<div class="bpo-saldo-item"><b>'+(m.tipo==='entrada'?'📥 +':'📤 −')+fmtQ(m.qtd)+' '+
+        esc(m.un||p.un||'')+'</b> · '+esc(m.origem)+' · '+esc(dataBRdeISO(m.data))+
+        (m.setor?' · '+esc(m.setor):'')+(m.valor?' · '+fmtR(m.valor):'')+
+        (m.detalhe?'<br><span class="bpo-hint">'+esc(m.detalhe)+'</span>':'')+'</div>';
+    }).join(''):'<p class="bpo-hint">Nenhum movimento no período.</p>');
+  $('geSalvarMinimo').addEventListener('click',salvarMinimoGE);
+  var aj=$('geAjProduto'); if(aj&&!aj.value)aj.value=p.nome;
+}
+function salvarMinimoGE(){
+  var p=produtoGE(geSelecionado); if(!p)return;
+  var minimo=Math.max(0,num(($('geMinimo')||{}).value));
+  var reg={minimo:minimo,cod:p.cod,nome:p.nome,un:p.un,atualizadoEm:new Date().toISOString()};
+  geMinimos[p.chave]=reg;
+  var locais=lsGet('bpoMinimos_v1',{}); locais[p.chave]=reg; lsSet('bpoMinimos_v1',locais);
+  fetch(RTDB+'/bpoConfig/estoqueMinimo/'+encodeURIComponent(sanitizarId(p.chave))+'.json',
+    {method:'PUT',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(Object.assign({chave:p.chave},reg))})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
+      aviso('✅ Mínimo salvo: '+fmtQ(minimo)+' '+p.un);})
+    .catch(function(){aviso('Mínimo salvo neste aparelho (sem publicar).',true);});
+  renderGE();
+}
+function salvarAjusteGE(){
+  var st=$('geAjStatus');
+  var nome=(($('geAjProduto')||{}).value||'').trim();
+  var tipo=($('geAjTipo')||{}).value||'entrada_manual';
+  var qtdInformada=num(($('geAjQtd')||{}).value);
+  var data=($('geAjData')||{}).value||hojeISO();
+  var resp=(($('geAjResp')||{}).value||'').trim();
+  var motivo=(($('geAjMotivo')||{}).value||'').trim();
+  if(!nome){aviso('Escolha o produto do ajuste.',true);return;}
+  if(!motivo){aviso('Motivo é obrigatório no ajuste.',true);return;}
+  if(data<DATA_INICIAL){aviso('Data do ajuste não pode ser antes do inicial (02/01/2027).',true);return;}
+  var cat=catalogoPorNome[norm(nome)];
+  var cod=cat?cat.cod:'',un=cat?cat.un:'';
+  var tipoFinal=tipo,qtd=Math.abs(qtdInformada),saldoAlvo=null;
+  if(tipo==='correcao'){
+    saldoAlvo=qtdInformada;
+    var chave=chaveProdutoGE(cod,nome);
+    var p=produtoGE(chave)||{chave:chave,cod:cod,nome:nome,un:un,inicial:0,movs:[]};
+    var esperado=saldoAssinadoGE(p,data,geFechamentos);
+    var delta=arred3(saldoAlvo-esperado);
+    if(!delta){aviso('Saldo já está no alvo nessa data — nada a corrigir.');return;}
+    tipoFinal=delta>0?'correcao_entrada':'correcao_saida'; qtd=Math.abs(delta);
+  }else if(!(qtd>0)){aviso('Informe a quantidade do ajuste.',true);return;}
+  var id='aj_'+Date.now()+'_'+sanitizarId(norm(nome)).slice(0,40);
+  var reg={id:id,data:data,tipo:tipoFinal,produto:nome,cod:cod,qtd:qtd,un:un,
+    motivo:motivo,responsavel:resp||'Elton',saldoAlvo:saldoAlvo,
+    origem:'BPO Gestão de Estoque',criadoEm:new Date().toISOString()};
+  st.textContent='Lançando ajuste…';
+  fetch(RTDB+'/ajustesEstoque/'+encodeURIComponent(id)+'.json',
+    {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(reg)})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
+    var locais=lsGet('bpoAjustes_v1',{}); locais[id]=reg; lsSet('bpoAjustes_v1',locais);
+    st.innerHTML='✅ Ajuste lançado: <b>'+esc(nome)+'</b> '+
+      (tipoFinal.indexOf('entrada')>=0?'+':'−')+fmtQ(qtd)+' '+esc(un)+' em '+esc(dataBRdeISO(data))+
+      ' · '+esc(motivo);
+    aviso('✅ Ajuste de estoque lançado.');
+    $('geAjQtd').value=''; $('geAjMotivo').value='';
+    atualizarGE();
+  }).catch(function(err){
+    var locais=lsGet('bpoAjustes_v1',{}); locais[id]=reg; lsSet('bpoAjustes_v1',locais);
+    st.innerHTML='⚠️ Não consegui publicar ('+esc(err.message||err)+'). O ajuste ficou salvo <b>neste aparelho</b> e já entra na conta aqui.';
+    atualizarGE();
+  });
+}
+function renderInventarioGE(){
+  var box=$('geInventario'); if(!box)return;
+  if(!contagemNova){
+    box.innerHTML='Ainda não há contagem física do ESTOQUE posterior a 02/01/2027. Quando a equipe contar de novo, '+
+      'aqui aparece <b>esperado × contado</b> por produto, a divergência (falta/sobra), a <b>saída oficial</b> do período '+
+      'e o botão para fechar o período adotando a contagem como novo inicial identificado.';
+    return;
+  }
+  var dataContagem=dataISOde(contagemNova.data);
+  var inicialItens=contagemInicial?contagemInicial.itensEstoque:{};
+  var linhas=divergenciaInventarioGE(inicialItens,geMovs,catalogoPorCod,
+    contagemNova.itensEstoque,dataContagem,geFechamentos);
+  var jaFechado=geFechamentos.some(function(f){return f.dataContagem===dataContagem;});
+  var divergentes=linhas.filter(function(l){return l.divergencia>0;});
+  box.innerHTML='<p>Contagem física de <b>'+esc(dataBRdeISO(dataContagem))+'</b> ('+
+    Object.keys(contagemNova.itensEstoque).length+' itens'+
+    (contagemNova.responsavel?', por '+esc(contagemNova.responsavel):'')+'). '+
+    '<b>'+divergentes.length+' produtos com divergência</b> de '+linhas.length+'. '+
+    'Saída oficial = inicial + entradas até a contagem − contado, sem número negativo (‡ ajuste).</p>'+
+    (jaFechado?'<p class="bpo-warn" style="border-radius:12px;padding:12px">✅ Período já fechado nesta contagem — ela é o novo inicial identificado a partir de '+esc(dataBRdeISO(dataContagem))+', histórico anterior preservado.</p>'
+      :'<button class="bpo-btn" id="geFecharInventario">✅ Fechar período adotando esta contagem como novo inicial</button>')+
+    '<div class="bpo-row"><button class="bpo-btn bpo-btn-ghost" id="geCsvDivergencia">⬇️ CSV divergência</button></div>'+
+    linhas.slice(0,200).map(function(l){
+      return '<div class="bpo-saldo-item"><div class="bpo-item-nome">'+esc(l.nome)+
+        (l.cod?' <span class="bpo-hint">('+esc(l.cod)+')</span>':'')+'</div>'+
+        '<div class="bpo-saldo-conta">esperado <b>'+fmtQ(l.esperadoExib)+(l.esperadoAjuste?' ‡':'')+
+        '</b> × contado <b>'+fmtQ(l.contado)+'</b> · divergência <b>'+fmtQ(l.divergencia)+
+        '</b> ('+esc(l.divergenciaTipo)+') · saída oficial <b>'+fmtQ(l.saidaOficial)+
+        (l.saidaAjuste?' ‡':'')+' '+esc(l.un||'')+'</b></div></div>';
+    }).join('')+(linhas.length>200?'<p class="bpo-hint">Mostrando 200 de '+linhas.length+' — use o CSV.</p>':'');
+  var btn=$('geFecharInventario');
+  if(btn)btn.addEventListener('click',fecharInventarioGE);
+  $('geCsvDivergencia').addEventListener('click',function(){csvDivergenciaGE(linhas,dataContagem);});
+}
+function fecharInventarioGE(){
+  if(!contagemNova)return;
+  var dataContagem=dataISOde(contagemNova.data);
+  if(!window.confirm('Fechar o período adotando a contagem de '+dataBRdeISO(dataContagem)+
+    ' como novo inicial identificado? O histórico anterior fica preservado.'))return;
+  var inicialItens=contagemInicial?contagemInicial.itensEstoque:{};
+  var linhas=divergenciaInventarioGE(inicialItens,geMovs,catalogoPorCod,
+    contagemNova.itensEstoque,dataContagem,geFechamentos);
+  var itensPorChave={};
+  linhas.forEach(function(l){itensPorChave[l.chave]=l.contado;});
+  var reg={dataContagem:dataContagem,contagemId:contagemNova._id||'',
+    responsavelContagem:contagemNova.responsavel||'',itensPorChave:itensPorChave,
+    fechadoPor:'Elton',criadoEm:new Date().toISOString(),
+    observacao:'Contagem física adotada como novo inicial identificado; histórico anterior preservado.'};
+  fetch(RTDB+'/bpoConfig/inventarioFechamentos/'+encodeURIComponent(dataContagem)+'.json',
+    {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(reg)})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
+    aviso('✅ Período fechado — contagem virou novo inicial identificado.'); atualizarGE();})
+  .catch(function(err){
+    var locais=lsGet('bpoFechamentos_v1',[]); locais.push(reg); lsSet('bpoFechamentos_v1',locais);
+    aviso('Fechamento salvo neste aparelho (sem publicar: '+(err.message||err)+').',true); atualizarGE();
+  });
+}
+function csvDivergenciaGE(linhas,dataContagem){
+  var out=[['cod','produto','unidade','inicial_02-01-2027','entradas_ate_contagem','esperado',
+    'contado','divergencia','divergenciaTipo','saidaOficial','ajuste']];
+  linhas.forEach(function(l){out.push([l.cod,l.nome,l.un,l.inicial,l.entradasAteData,
+    l.esperadoExib,l.contado,l.divergencia,l.divergenciaTipo,l.saidaOficial,
+    (l.saidaAjuste||l.esperadoAjuste)?'SIM':'NAO']);});
+  baixarCSV('divergencia-inventario-'+dataContagem+'.csv',out);
+}
+function fechamentoAtualGE(){
+  var f=filtroGE();
+  var inicialItens=contagemInicial?contagemInicial.itensEstoque:{};
+  return{f:f,linhas:fechamentoPeriodoGE(inicialItens,geMovs,catalogoPorCod,f.de,f.ate,geFechamentos)};
+}
+function csvFechamentoGE(){
+  var r=fechamentoAtualGE();
+  var out=[['cod','produto','unidade','grupo','abertura','entradas','saidas','ajusteInventario',
+    'fechamento','ajuste','ultimoPreco','valorFechamento']];
+  r.linhas.forEach(function(l){out.push([l.cod,l.nome,l.un,l.grupo,l.aberturaExib,l.entradas,
+    l.saidas,l.ajusteInventario,l.fechamentoExib,(l.aberturaAjuste||l.fechamentoAjuste)?'SIM':'NAO',
+    l.ultimoPreco,l.valorFechamento]);});
+  baixarCSV('fechamento-estoque-'+r.f.de+'-a-'+r.f.ate+'.csv',out);
+}
+function csvComprasGE(){
+  var out=[['cod','produto','unidade','saldoAtual','minimo','sugestaoCompra','ultimoPreco','valorEstimado']];
+  geResumo.filter(function(l){return l.sugestaoCompra>0;}).forEach(function(l){
+    out.push([l.cod,l.nome,l.un,l.saldoAtualExib,l.minimo,l.sugestaoCompra,l.ultimoPreco,l.valorSugestao]);});
+  baixarCSV('sugestao-compra-estoque.csv',out);
+}
+function csvKardexGE(){
+  var p=produtoGE(geSelecionado); if(!p){aviso('Abra a ficha de um produto primeiro.',true);return;}
+  var f=filtroGE(),dias=kardexGE(p,f.de,f.ate,geFechamentos);
+  var out=[['data','produto','cod','unidade','abertura','entradas','saidas','ajusteInventario','fechamento','ajuste']];
+  dias.forEach(function(d){out.push([d.data,p.nome,p.cod,p.un,d.aberturaExib,d.entradas,d.saidas,
+    d.ajusteInventario,d.fechamentoExib,(d.aberturaAjuste||d.fechamentoAjuste)?'SIM':'NAO']);});
+  baixarCSV('kardex-'+sanitizarId(norm(p.nome)).slice(0,40)+'-'+f.de+'-a-'+f.ate+'.csv',out);
+}
+function imprimirGE(titulo,corpoHTML){
+  var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(titulo)+'</title>'+
+    '<style>body{font-family:Arial,sans-serif;color:#111;margin:24px}h1{font-size:22px}'+
+    'table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #bbb;padding:6px;text-align:left}'+
+    'th{background:#14532d;color:#fff}.hint{color:#444;font-size:13px;line-height:1.5}</style></head><body>'+
+    '<h1>'+esc(titulo)+'</h1><p class="hint">Restaurante A Mano · BPO Gestão de Estoque · '+
+    'inicial oficial: contagem física de 02/01/2027 · gerado em '+esc(dataBRdeISO(hojeISO()))+
+    ' · nenhum número negativo (‡ ajuste, saldo contado preservado) · valores só Gestão.</p>'+
+    corpoHTML+'<script>setTimeout(function(){window.print();},400);<\/script></body></html>';
+  var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var w=window.open(url,'_blank');
+  if(!w){
+    var a=document.createElement('a'); a.href=url;
+    a.download=sanitizarId(norm(titulo))+'.html'; a.click();
+    aviso('Pop-up bloqueado: baixei o relatório para abrir e imprimir/salvar em PDF.',true);
+  }
+  setTimeout(function(){URL.revokeObjectURL(url);},60000);
+}
+function pdfFechamentoGE(){
+  var r=fechamentoAtualGE();
+  var total=r.linhas.reduce(function(a,l){return a+l.valorFechamento;},0);
+  var corpo='<p class="hint">Período '+esc(dataBRdeISO(r.f.de))+' a '+esc(dataBRdeISO(r.f.ate))+
+    ' · abertura + entradas − saídas = fechamento'+(total?' · valor estimado do fechamento '+fmtR(total):'')+'</p>'+
+    '<table><tr><th>Produto</th><th>Un</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Fechamento</th><th>Valor</th></tr>'+
+    r.linhas.map(function(l){return '<tr><td>'+esc(l.nome)+(l.cod?' ('+esc(l.cod)+')':'')+'</td><td>'+esc(l.un)+
+      '</td><td>'+fmtQ(l.aberturaExib)+(l.aberturaAjuste?' ‡':'')+'</td><td>'+fmtQ(l.entradas)+
+      '</td><td>'+fmtQ(l.saidas)+'</td><td><b>'+fmtQ(l.fechamentoExib)+(l.fechamentoAjuste?' ‡':'')+
+      '</b></td><td>'+(l.valorFechamento?fmtR(l.valorFechamento):'')+'</td></tr>';}).join('')+'</table>';
+  imprimirGE('Fechamento de estoque '+dataBRdeISO(r.f.de)+' a '+dataBRdeISO(r.f.ate),corpo);
+}
+function pdfKardexGE(){
+  var p=produtoGE(geSelecionado); if(!p){aviso('Abra a ficha de um produto primeiro.',true);return;}
+  var f=filtroGE(),dias=kardexGE(p,f.de,f.ate,geFechamentos);
+  var corpo='<p class="hint">Produto: <b>'+esc(p.nome)+'</b>'+(p.cod?' ('+esc(p.cod)+')':'')+
+    ' · período '+esc(dataBRdeISO(f.de))+' a '+esc(dataBRdeISO(f.ate))+'</p>'+
+    '<table><tr><th>Data</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Ajuste inventário</th><th>Fechamento</th></tr>'+
+    dias.map(function(d){return '<tr><td>'+esc(dataBRdeISO(d.data))+'</td><td>'+fmtQ(d.aberturaExib)+
+      (d.aberturaAjuste?' ‡':'')+'</td><td>'+fmtQ(d.entradas)+'</td><td>'+fmtQ(d.saidas)+
+      '</td><td>'+(d.ajusteInventario?sinalQ(d.ajusteInventario):'')+'</td><td><b>'+
+      fmtQ(d.fechamentoExib)+(d.fechamentoAjuste?' ‡':'')+' '+esc(p.un||'')+'</b></td></tr>';}).join('')+'</table>';
+  imprimirGE('Kardex '+p.nome,corpo);
+}
+
 /* ---------- estilos (celular: campos grandes, cartões, nada cortado) ---------- */
 function montarEstilos(){
   if($('bpo-css'))return;
@@ -8267,7 +8970,7 @@ function montarEstilos(){
 
 /* ---------- início ---------- */
 function iniciar(){
-  montarEstilos(); montarAbaEsecao(); montarAbaES(); envolverGoTab(); envolverImportar(); montarTrava();
+  montarEstilos(); montarAbaEsecao(); montarAbaES(); montarAbaGE(); envolverGoTab(); envolverImportar(); montarTrava();
   listarNotas(); renderItens();
   carregarCatalogo(false).then(function(){listarNotas();});
   atualizarSaldo(); atualizarProducao();
