@@ -8259,6 +8259,7 @@ function atualizarFila(mostrarAviso){
 function listarNotas(){return atualizarFila();}
 function selosNota(cls){
   var h='';
+  if(cls&&!cls.lancada)h+=' <span class="bpo-selo bpo-selo-naolancada">🔴 NF NÃO LANÇADA</span>';
   if(cls.cicloAtual)h+=' <span class="bpo-selo bpo-selo-ciclo">ciclo atual</span>';
   if(cls.recemImportada)h+=' <span class="bpo-selo bpo-selo-recem">recém-importada</span>';
   if(cls.pendentePublicacao)h+=' <span class="bpo-selo bpo-selo-antiga">⚠️ não publicada — confirmar de novo</span>';
@@ -8634,7 +8635,7 @@ function confirmarEntrada(){
         (completas.length?' As outras '+completas.length+' nota(s) gravaram e foram para ✅ Entrada dada.':'');
       aviso('⚠️ '+incompletas.length+' nota(s) não gravaram e continuam na fila: '+nfsFalha,true);
     }
-    atualizarFila(); atualizarSaldo();
+    atualizarFila().then(function(){try{decorarNotasSemEntrada();}catch(e){}}); atualizarSaldo();
   });
 }
 
@@ -9829,14 +9830,102 @@ function montarEstilos(){
   '.bpo-selo-recem{background:#dbeafe;color:#1e3a8a}'+
   '.bpo-selo-antiga{background:#fef3c7;color:#92400e}'+
   '.bpo-selo-dada{background:#14532d;color:#fff}'+
+  '.bpo-selo-naolancada{background:#dc2626;color:#fff}'+
+  '.bpo-nf-nao-lancada{border:2.5px solid #dc2626!important;background:#fef2f2!important;box-shadow:0 0 0 2px #fecaca inset}'+
+  '.bpo-btn-entrada{background:#dc2626;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-size:15px;cursor:pointer;margin-left:6px}'+
   '.bpo-grupo-nota{border:2px solid #14532d;border-radius:18px;padding:14px;margin:16px 0;background:#f0fdf4;color:#111}'+
   '.bpo-banner-correcao{background:#fef3c7;border-radius:12px;padding:12px;margin-bottom:12px;font-size:16px;line-height:1.45}';
   document.head.appendChild(st);
 }
 
+/* ---------- NF NÃO LANÇADA em vermelho + botão Dar entrada junto da 2ª via ----------
+   Nota importada no Protocolo sem entrada de produto gravada na base
+   (entradasBPO) aparece grifada de vermelho com selo "NF NÃO LANÇADA" e
+   botão 📥 Dar entrada ao lado de "Ver 2ª via", na lista de notas
+   (Nota 2ª via) e no Arquivo. Depois de dar entrada, sai o vermelho. */
+function darEntradaNota(chave){
+  var notas=(getST()&&getST().notas)||{};
+  var n=notas[chave];
+  if(!n){aviso('Nota não encontrada neste aparelho — reimporte o XML.',true);return;}
+  var agora=new Date().toISOString();
+  var importadas=lsGet('bpoImportadas_v1',{});
+  importadas[chave]=agora;
+  try{n.bpoImportadaEm=agora;}catch(e){}
+  lsSet('bpoImportadas_v1',importadas);
+  try{if(typeof window.save==='function')window.save();}catch(e){}
+  filaSelecionadas[chave]=true;
+  window.goTab('bpo');
+  atualizarFila().then(function(){
+    renderFila();
+    abrirGrupo([chave],false);
+    aviso('📥 NF '+(n.numero||'?')+' aberta para dar entrada — confira os itens e confirme.');
+    var card=$('bpoGrupoCard'); if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+function decorarNotasSemEntrada(){
+  var notas=(getST()&&getST().notas)||{};
+  var ctx=ctxFila();
+  function decorarItem(el,chave){
+    if(!el||!chave)return;
+    el.querySelectorAll('.bpo-decor').forEach(function(x){x.remove();});
+    el.classList.remove('bpo-nf-nao-lancada');
+    var n=notas[chave];
+    if(!n||!(n.itens&&n.itens.length))return;
+    var lancada=!!ctx.lancadasNuvem[chave];
+    var alvo=el.querySelector('.li-b b')||el.querySelector('b');
+    var selo=document.createElement('span');
+    selo.className='bpo-decor bpo-selo '+(lancada?'bpo-selo-dada':'bpo-selo-naolancada');
+    selo.textContent=lancada?'✅ entrada dada':'🔴 NF NÃO LANÇADA';
+    if(alvo&&alvo.parentNode)alvo.parentNode.insertBefore(selo,alvo.nextSibling);
+    if(!lancada){
+      el.classList.add('bpo-nf-nao-lancada');
+      var btn=document.createElement('button');
+      btn.className='bpo-decor bpo-btn-entrada';
+      btn.textContent='📥 Dar entrada';
+      btn.title='Dar entrada de produto desta nota agora (itens editáveis, sem duplicar)';
+      btn.addEventListener('click',function(ev){
+        ev.preventDefault(); ev.stopPropagation(); darEntradaNota(chave);
+      });
+      var botoes=el.querySelectorAll('button');
+      var ref=null;
+      botoes.forEach(function(b){if(/2ª via/.test(b.textContent))ref=b;});
+      if(ref&&ref.parentNode)ref.parentNode.insertBefore(btn,ref.nextSibling);
+      else el.appendChild(btn);
+    }
+  }
+  document.querySelectorAll('#listaNotas .li').forEach(function(el){
+    var chk=el.querySelector('[data-nsel]');
+    var chave=chk?chk.dataset.nsel:'';
+    if(!notas[chave]){
+      var m=(el.textContent||'').match(/\b\d{44}\b/);
+      chave=m?m[0]:'';
+    }
+    decorarItem(el,chave);
+  });
+  document.querySelectorAll('.arq-item').forEach(function(el){
+    var m=(el.textContent||'').match(/\b\d{44}\b/);
+    decorarItem(el,m?m[0]:'');
+  });
+}
+function envolverRenderNotas(){
+  ['renderNotas','renderArquivo'].forEach(function(nome){
+    var orig=window[nome];
+    if(typeof orig!=='function'||orig._bpoDecor)return;
+    var wrapped=function(){
+      var r=orig.apply(this,arguments);
+      try{decorarNotasSemEntrada();}catch(e){}
+      return r;
+    };
+    wrapped._bpoDecor=true;
+    window[nome]=wrapped;
+  });
+  /* busca entradas gravadas para saber o que já tem entrada dada */
+  atualizarFila().then(function(){try{decorarNotasSemEntrada();}catch(e){}});
+}
+
 /* ---------- início ---------- */
 function iniciar(){
-  montarEstilos(); montarAbaEsecao(); montarAbaES(); montarAbaGE(); montarAbaConf(); envolverGoTab(); envolverImportar(); montarTrava(); ligarTempoRealConf();
+  montarEstilos(); montarAbaEsecao(); montarAbaES(); montarAbaGE(); montarAbaConf(); envolverGoTab(); envolverImportar(); envolverRenderNotas(); montarTrava(); ligarTempoRealConf();
   listarNotas(); renderItens();
   carregarCatalogo(false).then(function(){listarNotas();});
   atualizarSaldo(); atualizarProducao();
