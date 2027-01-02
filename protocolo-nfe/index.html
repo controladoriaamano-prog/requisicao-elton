@@ -7314,7 +7314,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
 <script>
 /*BPO-MODULE-START*/
 /* ============================================================
-   BPO v1.0 · 02/01/2027 — Entradas BPO → Estoque (módulo injetado)
+   BPO v1.1 · 02/01/2027 — Entradas BPO + Entrada e Saída (módulo injetado)
    Não altera as telas/funções existentes: só adiciona aba, seção,
    envolve goTab/importarXML e publica registro a registro no RTDB
    do Requisição (entradasBPO / bpoConfig/dePara).
@@ -7322,7 +7322,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
    ============================================================ */
 (function(){
 'use strict';
-var BPO_VERSAO='BPO v1.0 · 02/01/2027';
+var BPO_VERSAO='BPO v1.1 · 02/01/2027';
 var RTDB='https://requisicao-elton-default-rtdb.firebaseio.com';
 var DATA_INICIAL='2027-01-02'; /* contagem ESTOQUE físico 02/01/2027 = estoque inicial oficial */
 
@@ -7465,11 +7465,160 @@ function resumirProducao(movs,desde){
     resumo[t].valor=Math.round(resumo[t].valor*100)/100;});
   return{resumo:resumo,lista:lista};
 }
+
+/* ---------- Entrada e Saída (v1.1): funções puras ---------- */
+function dataISOde(v){
+  var t=String(v||'');
+  var m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m)return m[3]+'-'+m[2]+'-'+m[1];
+  return t.slice(0,10);
+}
+function chaveItemReq(k){
+  var bruto=String(k||'');
+  var sub='', resto=bruto;
+  var i=bruto.indexOf('||');
+  if(i>=0){sub=bruto.slice(0,i); resto=bruto.slice(i+2);}
+  return{sub:sub, cod:codDaChaveInicial(resto), resto:resto};
+}
+/* Junta entradas XML, ponte da Produção e requisições numa lista única.
+   tipo: entrada | saida | pendente | acougue (não soma). Nada é gravado aqui. */
+function extrairMovimentosES(dados){
+  dados=dados||{};
+  var movs=[];
+  (dados.entradas||[]).forEach(function(e){
+    if(!e)return;
+    var aco=!!e.acougue||e.contabilizaEstoque===false;
+    movs.push({data:dataISOde(e.dataRecebimento), tipo:aco?'acougue':'entrada',
+      origem:aco?'XML · vai pelo Açougue':'XML NF-e', produto:e.produtoEstoque||e.itemNota||'',
+      cod:e.codEstoque||'', qtd:num(e.qtdFinal), un:e.unFinal||'', setor:aco?'AÇOUGUE':'ESTOQUE',
+      detalhe:'NF '+(e.numeroNF||'?')+' · '+(e.fornecedor||''), valor:num(e.valorTotal),
+      contabiliza:!aco});
+  });
+  var rotProd={entrada_mp:'Açougue · entrada MP',saida_mp:'Açougue · MP saiu pra produção',
+    entrada_pa:'Produto feito entrou (transformado)',saida_pa:'Produto feito saiu pra cozinha'};
+  (dados.producao||[]).forEach(function(m){
+    if(!m||!rotProd[m.tipo])return;
+    var entrada=(m.tipo==='entrada_mp'||m.tipo==='entrada_pa');
+    movs.push({data:dataISOde(m.data), tipo:entrada?'entrada':'saida', origem:rotProd[m.tipo],
+      produto:m.nome||'', cod:m.cod||'', qtd:num(m.qty), un:m.un||'', setor:'AÇOUGUE',
+      detalhe:m.obs||'', valor:num(m.valorTotal), contabiliza:true});
+  });
+  (dados.requisicoes||[]).forEach(function(r){
+    if(!r)return;
+    var data=dataISOde(r.data);
+    var itens=r.itens||{}, baixas=r.baixas||{}, unidades=r.unidades||{};
+    var conf=(r.conferencia&&r.conferencia.itens)||{};
+    Object.keys(itens).forEach(function(k){
+      var info=chaveItemReq(k);
+      var baixa=baixas[k]||{}, c=conf[k]||{};
+      var status=baixa.status||c.status||'';
+      var atendido=status==='atendido'||(!status&&r.status==='atendido');
+      var qtd=(c.qtdConf!=null&&atendido)?num(c.qtdConf):num(itens[k]);
+      movs.push({data:data, tipo:atendido?'saida':'pendente',
+        origem:atendido?'Requisição atendida':'Requisição pendente/não atendida',
+        produto:'', cod:info.cod, chaveItem:info.resto, qtd:qtd,
+        un:unidades[k]||'', setor:String(r.setor||'').toUpperCase(),
+        detalhe:(info.sub?info.sub+' · ':'')+(r.requisitante||'')+' · '+(r.hora||'')+
+          ' · status '+(r.status||'')+(status?'/'+status:''),
+        valor:0, contabiliza:atendido});
+    });
+    (r.extras||[]).forEach(function(ex,i){
+      if(!ex)return;
+      var baixa=baixas['extra_'+i]||{};
+      var atendido=baixa.status==='atendido'||(!baixa.status&&r.status==='atendido');
+      movs.push({data:data, tipo:atendido?'saida':'pendente',
+        origem:atendido?'Requisição atendida (extra)':'Requisição pendente (extra)',
+        produto:ex.nome||'Extra', cod:ex.cod&&ex.cod!=='--'?ex.cod:'', qtd:num(ex.qty),
+        un:ex.un||'', setor:String(r.setor||'').toUpperCase(),
+        detalhe:(ex.sub?ex.sub+' · ':'')+(r.requisitante||'')+' · '+(r.hora||''),
+        valor:0, contabiliza:atendido});
+    });
+  });
+  return movs.sort(function(a,b){return String(b.data).localeCompare(String(a.data));});
+}
+function filtrarMovimentosES(movs,filtro){
+  filtro=filtro||{};
+  var hoje=filtro.hoje||DATA_INICIAL;
+  var desde=DATA_INICIAL;
+  if(filtro.periodo==='hoje')desde=hoje;
+  else if(filtro.periodo==='7d'){
+    var d=new Date(hoje+'T12:00:00'); d.setDate(d.getDate()-6);
+    desde=d.toISOString().slice(0,10); if(desde<DATA_INICIAL)desde=DATA_INICIAL;
+  }
+  var q=norm(filtro.busca||'');
+  return (movs||[]).filter(function(m){
+    if(String(m.data||'')<desde)return false;
+    if(filtro.setor&&String(m.setor||'').toUpperCase()!==String(filtro.setor).toUpperCase())return false;
+    if(q&&norm((m.produto||'')+' '+(m.cod||'')+' '+(m.chaveItem||'')+' '+(m.origem||'')).indexOf(q)<0)return false;
+    return true;
+  });
+}
+/* Resumo por produto: inicial + entradas − saídas do dia a dia = saldo esperado.
+   contagemNova (opcional): saída oficial e divergência, sem número negativo (‡). */
+function resumirES(inicial,movs,catalogoPorCod,contagemNova){
+  var linhas={}, ordem=[];
+  function linha(chave,cod,nome,un){
+    if(!linhas[chave]){linhas[chave]={chave:chave,cod:cod||'',nome:nome||'',un:un||'',
+      inicial:0,entradas:0,saidas:0,valorEntradas:0};ordem.push(chave);}
+    var l=linhas[chave];
+    if(!l.nome&&nome)l.nome=nome;
+    if(!l.un&&un)l.un=un;
+    return l;
+  }
+  function chaveDe(cod,nome){
+    if(cod&&linhas['cod:'+cod])return 'cod:'+cod;
+    if(nome&&linhas['nome:'+norm(nome)])return 'nome:'+norm(nome);
+    return cod?('cod:'+cod):('nome:'+norm(nome));
+  }
+  Object.keys(inicial||{}).forEach(function(k){
+    var cod=codDaChaveInicial(k);
+    var cat=(cod&&catalogoPorCod)?catalogoPorCod[cod]:null;
+    var nome=nomeDaChaveInicial(k,catalogoPorCod);
+    linha(chaveDe(cod,nome),cod,nome,cat?cat.un:'').inicial+=num(inicial[k]);
+  });
+  (movs||[]).forEach(function(m){
+    if(!m||!m.contabiliza)return;
+    if(String(m.data||'')<DATA_INICIAL)return;
+    var nome=m.produto||'';
+    if(!nome&&m.cod&&catalogoPorCod&&catalogoPorCod[m.cod])nome=catalogoPorCod[m.cod].nome;
+    if(!nome&&m.chaveItem)nome=nomeDaChaveInicial(m.chaveItem,catalogoPorCod);
+    var l=linha(chaveDe(m.cod,nome),m.cod,nome,m.un||'');
+    if(m.tipo==='entrada'){l.entradas+=num(m.qtd); l.valorEntradas+=num(m.valor);}
+    else if(m.tipo==='saida'){l.saidas+=num(m.qtd);}
+  });
+  var nova={};
+  if(contagemNova)Object.keys(contagemNova).forEach(function(k){
+    var cod=codDaChaveInicial(k);
+    var nome=nomeDaChaveInicial(k,catalogoPorCod);
+    var cat=(cod&&catalogoPorCod)?catalogoPorCod[cod]:null;
+    var l=linha(chaveDe(cod,nome),cod,nome,cat?cat.un:'');
+    nova[l.chave]=num(contagemNova[k]);
+  });
+  return ordem.map(function(k){
+    var l=linhas[k];
+    ['inicial','entradas','saidas'].forEach(function(f){l[f]=Math.round(l[f]*1000)/1000;});
+    l.valorEntradas=Math.round(l.valorEntradas*100)/100;
+    var esperado=Math.round((l.inicial+l.entradas-l.saidas)*1000)/1000;
+    l.saldoEsperado=Math.abs(esperado); l.ajusteEsperado=esperado<0;
+    if(contagemNova){
+      var contada=(k in nova)?nova[k]:0;
+      var saidaOficial=Math.round((l.inicial+l.entradas-contada)*1000)/1000;
+      l.contagemNova=contada;
+      l.saidaOficial=Math.abs(saidaOficial); l.ajusteSaida=saidaOficial<0;
+      var div=Math.round((contada-esperado)*1000)/1000;
+      l.divergencia=Math.abs(div);
+      l.divergenciaTipo=div>0?'sobra na contagem':(div<0?'falta na contagem':'bateu');
+    }
+    return l;
+  });
+}
 var BPO={VERSAO:BPO_VERSAO,DATA_INICIAL:DATA_INICIAL,norm:norm,num:num,sanitizarId:sanitizarId,
   idEntrada:idEntrada,chaveDePara:chaveDePara,aplicarFator:aplicarFator,
   sugerirProduto:sugerirProduto,parseItensXML:parseItensXML,montarEntradas:montarEntradas,
   codDaChaveInicial:codDaChaveInicial,nomeDaChaveInicial:nomeDaChaveInicial,
-  calcularSaldo:calcularSaldo,calcularSaida:calcularSaida,resumirProducao:resumirProducao};
+  calcularSaldo:calcularSaldo,calcularSaida:calcularSaida,resumirProducao:resumirProducao,
+  dataISOde:dataISOde,chaveItemReq:chaveItemReq,extrairMovimentosES:extrairMovimentosES,
+  filtrarMovimentosES:filtrarMovimentosES,resumirES:resumirES};
 if(typeof window!=='undefined')window.BPO=BPO;
 if(typeof module!=='undefined'&&module.exports)module.exports=BPO;
 if(typeof document==='undefined')return;
@@ -7556,7 +7705,7 @@ function montarAbaEsecao(){
   /* versão visível na abertura */
   if(main&&!$('bpoVerStrip')){
     var strip=document.createElement('div'); strip.id='bpoVerStrip'; strip.className='bpo-ver-strip';
-    strip.innerHTML='📥 <b>'+BPO_VERSAO+'</b> — aba <b>Entradas BPO</b> ativa · Gestão, valores só aqui';
+    strip.innerHTML='📥📤 <b>'+BPO_VERSAO+'</b> — abas <b>Entradas BPO</b> e <b>Entrada e Saída</b> ativas · Gestão, valores só aqui';
     main.insertBefore(strip,main.firstChild);
   }
   $('bpoReceb').value=hojeISO();
@@ -7579,14 +7728,17 @@ function envolverGoTab(){
   if(typeof window.goTab!=='function'||window.goTab._bpo)return;
   var orig=window.goTab;
   window.goTab=function(p){
-    if(p==='bpo'){
+    if(p==='bpo'||p==='bpoes'){
       ['inicio','protocolo','boleto','nota','compras','pedidos','catalogo','gestao','tributario','arquivo']
         .forEach(function(x){var s=$('p-'+x);if(s)s.style.display='none';});
-      document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.p==='bpo');});
-      var sec=$('p-bpo'); if(sec)sec.style.display='';
-      listarNotas(); window.scrollTo({top:0,behavior:'smooth'}); return;
+      document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.p===p);});
+      var sec=$('p-bpo'); if(sec)sec.style.display=(p==='bpo')?'':'none';
+      var secES=$('p-bpoes'); if(secES)secES.style.display=(p==='bpoes')?'':'none';
+      if(p==='bpo')listarNotas(); else atualizarES();
+      window.scrollTo({top:0,behavior:'smooth'}); return;
     }
     var sec=$('p-bpo'); if(sec)sec.style.display='none';
+    var secES=$('p-bpoes'); if(secES)secES.style.display='none';
     return orig(p);
   };
   window.goTab._bpo=true;
@@ -7900,6 +8052,178 @@ function csvSaldo(){
   baixarCSV('saldo-estoque-bpo.csv',linhas);
 }
 
+
+/* ---------- tela Entrada e Saída (v1.1) ---------- */
+var esMovs=[]; var esResumo=[]; var esCarregado=false;
+function montarAbaES(){
+  var tabs=document.querySelector('.tabs');
+  if(tabs&&!document.querySelector('.tab[data-p="bpoes"]')){
+    var b=document.createElement('button'); b.className='tab bpo-tab'; b.dataset.p='bpoes';
+    b.textContent='📥📤 Entrada e Saída';
+    var ref=document.querySelector('.tab[data-p="bpo"]');
+    if(ref&&ref.nextSibling)tabs.insertBefore(b,ref.nextSibling); else tabs.appendChild(b);
+    b.addEventListener('click',function(){window.goTab('bpoes');});
+  }
+  var main=document.querySelector('main.app')||document.querySelector('main');
+  if(main&&!$('p-bpoes')){
+    var sec=document.createElement('section'); sec.id='p-bpoes'; sec.style.display='none';
+    sec.innerHTML=
+    '<div class="card bpo-card"><div class="bpo-ver">'+BPO_VERSAO+' · Gestão (valores só aqui)</div>'+
+    '<h2>📥📤 Entrada e Saída</h2>'+
+    '<p class="bpo-hint">Tudo num painel só: <b>entradas</b> dos XMLs e do Açougue, <b>saídas</b> das requisições atendidas e da produção, e o <b>saldo esperado</b> desde o estoque inicial de 02/01/2027. '+
+    'Requisição só vira saída quando o item está <b>atendido</b> (entregue); pendente/não atendido fica à parte, sem somar. Item 🥩 Açougue do XML não soma aqui — entra pela matéria-prima lançada no Açougue.</p>'+
+    '<div class="bpo-grid">'+
+    '<div><label class="bpo-lab">Período</label><select id="esPeriodo" class="bpo-inp">'+
+    '<option value="hoje">Hoje</option><option value="7d">Últimos 7 dias</option>'+
+    '<option value="ciclo" selected>Ciclo todo (desde 02/01/2027)</option></select></div>'+
+    '<div><label class="bpo-lab">Setor</label><select id="esSetor" class="bpo-inp"><option value="">Todos</option></select></div>'+
+    '</div>'+
+    '<label class="bpo-lab">Buscar produto</label><input id="esBusca" class="bpo-inp" placeholder="🔎 Nome ou código…">'+
+    '<div class="bpo-row"><button class="bpo-btn" id="esAtualizar">↻ Atualizar</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="esCsvMovs">⬇️ CSV movimentos</button>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="esCsvResumo">⬇️ CSV resumo</button></div>'+
+    '<div id="esKpis"></div><div id="esStatus" class="bpo-status"></div></div>'+
+    '<div class="card bpo-card"><h2>📦 Resumo por produto</h2>'+
+    '<p class="bpo-hint" id="esResumoInfo">Inicial (02/01/2027) + entradas − saídas do dia a dia = saldo esperado. A <b>saída oficial</b> fecha na próxima contagem física do ESTOQUE: inicial + entradas − contagem nova, sem número negativo (‡ ajuste).</p>'+
+    '<div id="esResumo"></div></div>'+
+    '<div class="card bpo-card"><h2>📥 Entradas</h2><div id="esEntradas"></div></div>'+
+    '<div class="card bpo-card"><h2>📤 Saídas</h2><div id="esSaidas"></div></div>'+
+    '<div class="card bpo-card"><h2>⏳ Pendentes (não somam como saída)</h2><div id="esPendentes"></div></div>'+
+    '<div class="card bpo-card"><h2>🥩 Açougue pelo XML (não soma aqui)</h2>'+
+    '<p class="bpo-hint">Estes itens vieram no XML marcados Açougue: a entrada oficial é a matéria-prima lançada no app de Produção, para não duplicar.</p>'+
+    '<div id="esAcougue"></div></div>'+
+    '<div class="card bpo-card"><h2>ℹ️ Como a conta fecha</h2>'+
+    '<p class="bpo-hint">• <b>Entrada:</b> XML confirmado (sem Açougue), matéria-prima do Açougue e produto feito que voltou da produção.<br>'+
+    '• <b>Saída:</b> item de requisição <b>atendido</b>, matéria-prima que saiu pra produção (produzido + aparas + perda já vão dentro dessa saída — perda separada não vem na ponte hoje) e produto feito que saiu pra cozinha.<br>'+
+    '• <b>Saldo esperado</b> é a conta do dia a dia; a <b>saída oficial</b> só fecha na próxima contagem física, e a diferença entre esperado e contado aparece como divergência, sem número negativo.</p></div>';
+    var ref2=$('p-bpo');
+    if(ref2&&ref2.parentNode===main)main.insertBefore(sec,ref2.nextSibling); else main.appendChild(sec);
+    $('esAtualizar').addEventListener('click',atualizarES);
+    $('esPeriodo').addEventListener('change',renderES);
+    $('esSetor').addEventListener('change',renderES);
+    $('esBusca').addEventListener('input',renderES);
+    $('esCsvMovs').addEventListener('click',csvMovimentosES);
+    $('esCsvResumo').addEventListener('click',csvResumoES);
+  }
+}
+function nomeMov(m){
+  if(m.produto)return m.produto;
+  if(m.cod&&catalogoPorCod[m.cod])return catalogoPorCod[m.cod].nome;
+  if(m.chaveItem)return nomeDaChaveInicial(m.chaveItem,catalogoPorCod);
+  return m.cod||'—';
+}
+function atualizarES(){
+  var st=$('esStatus'); if(st)st.textContent='Buscando entradas, requisições e produção…';
+  return Promise.all([carregarCatalogo(false),buscarJSON('contagens'),buscarJSON('entradasBPO'),
+    buscarJSON('requisicoes'),buscarJSON('producaoSync')]).then(function(res){
+    var contagens=res[1]||{}, entradasNuvem=res[2]||{}, reqs=res[3]||{}, prod=res[4]||{};
+    var lista=Object.keys(contagens).map(function(k){var c=contagens[k]||{};c._id=k;return c;})
+      .filter(function(c){return String(c.setor||'').toUpperCase()==='ESTOQUE'&&c.itensEstoque;});
+    var iniciais=lista.filter(function(c){return dataISOde(c.data)===DATA_INICIAL;})
+      .sort(function(a,b){return Object.keys(b.itensEstoque).length-Object.keys(a.itensEstoque).length;});
+    contagemInicial=iniciais[0]||contagemInicial;
+    var posteriores=lista.filter(function(c){return dataISOde(c.data)>DATA_INICIAL;})
+      .sort(function(a,b){return String(b.timestamp||'').localeCompare(String(a.timestamp||''));});
+    contagemNova=posteriores[0]||null;
+    var mapa={}; var locais=lsGet('bpoEntradas_v1',{});
+    Object.keys(locais).forEach(function(id){mapa[id]=locais[id];});
+    Object.keys(entradasNuvem||{}).forEach(function(id){mapa[id]=entradasNuvem[id];});
+    entradasCache=Object.keys(mapa).map(function(id){return mapa[id];});
+    esMovs=extrairMovimentosES({
+      entradas:entradasCache,
+      requisicoes:Object.keys(reqs||{}).map(function(k){return reqs[k];}),
+      producao:Object.keys(prod||{}).map(function(k){return prod[k];})
+    }).filter(function(m){return String(m.data||'')>=DATA_INICIAL;});
+    esResumo=resumirES(contagemInicial?contagemInicial.itensEstoque:{},esMovs,catalogoPorCod,
+      contagemNova?contagemNova.itensEstoque:null);
+    var sel=$('esSetor');
+    if(sel){
+      var atual=sel.value, setores={};
+      esMovs.forEach(function(m){if(m.setor)setores[m.setor]=1;});
+      sel.innerHTML='<option value="">Todos</option>'+Object.keys(setores).sort()
+        .map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');
+      sel.value=atual;
+    }
+    esCarregado=true;
+    if(st)st.textContent='';
+    renderES();
+  }).catch(function(err){
+    if(st)st.innerHTML='⚠️ Não consegui buscar os dados ('+esc(err&&err.message||err)+'). Confira a internet e toque Atualizar.';
+  });
+}
+function filtroES(){
+  return{periodo:($('esPeriodo')||{}).value||'ciclo',setor:($('esSetor')||{}).value||'',
+    busca:($('esBusca')||{}).value||'',hoje:hojeISO()};
+}
+function listaMovsES(movs,vazio){
+  if(!movs.length)return '<p class="bpo-hint">'+vazio+'</p>';
+  return movs.slice(0,200).map(function(m){
+    return '<div class="bpo-saldo-item"><div class="bpo-item-nome">'+esc(nomeMov(m))+
+      (m.cod?' <span class="bpo-hint">('+esc(m.cod)+')</span>':'')+'</div>'+
+      '<div class="bpo-saldo-conta"><b>'+fmtQ(m.qtd)+' '+esc(m.un||'')+'</b> · '+esc(m.origem)+
+      ' · '+esc(m.setor||'')+' · '+esc(m.data)+
+      (m.valor?' · '+fmtR(m.valor):'')+
+      (m.detalhe?'<br><span class="bpo-hint">'+esc(m.detalhe)+'</span>':'')+'</div></div>';
+  }).join('')+(movs.length>200?'<p class="bpo-hint">Mostrando 200 de '+movs.length+' — use a busca ou o CSV.</p>':'');
+}
+function renderES(){
+  if(!$('esKpis'))return;
+  if(!esCarregado){atualizarES();return;}
+  var f=filtroES();
+  var movs=filtrarMovimentosES(esMovs,f);
+  var por=function(t){return movs.filter(function(m){return m.tipo===t;});};
+  var ent=por('entrada'), sai=por('saida'), pen=por('pendente'), aco=por('acougue');
+  var valorEnt=ent.reduce(function(a,m){return a+num(m.valor);},0);
+  $('esKpis').innerHTML='<div class="bpo-grid">'+
+    '<div class="bpo-kpi"><div class="bpo-hint">📥 Entradas</div><b>'+ent.length+'</b><div class="bpo-hint">registros'+(valorEnt?' · '+fmtR(valorEnt):'')+'</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">📤 Saídas</div><b>'+sai.length+'</b><div class="bpo-hint">registros atendidos/produção</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">⏳ Pendentes</div><b>'+pen.length+'</b><div class="bpo-hint">não somam como saída</div></div>'+
+    '<div class="bpo-kpi"><div class="bpo-hint">🥩 Açougue no XML</div><b>'+aco.length+'</b><div class="bpo-hint">não soma aqui</div></div></div>';
+  $('esEntradas').innerHTML=listaMovsES(ent,'Nenhuma entrada no período.');
+  $('esSaidas').innerHTML=listaMovsES(sai,'Nenhuma saída no período.');
+  $('esPendentes').innerHTML=listaMovsES(pen,'Nada pendente no período. ✅');
+  $('esAcougue').innerHTML=listaMovsES(aco,'Nenhum item de Açougue marcado no XML no período.');
+  var q=norm(f.busca);
+  var linhas=esResumo.filter(function(l){
+    return !q||norm(l.nome).indexOf(q)>=0||norm(l.cod).indexOf(q)>=0;
+  }).sort(function(a,b){
+    var ma=(a.entradas||a.saidas)?0:1, mb=(b.entradas||b.saidas)?0:1;
+    return ma-mb||String(a.nome).localeCompare(String(b.nome));
+  });
+  var info=$('esResumoInfo');
+  if(info)info.innerHTML='Inicial (02/01/2027) + entradas − saídas do dia a dia = saldo esperado (conta do ciclo todo; o filtro de período vale para as listas). '+
+    (contagemNova?('Contagem física nova em <b>'+esc(contagemNova.data)+'</b>: saída oficial e divergência abaixo, sem número negativo (‡ ajuste).')
+      :'A <b>saída oficial</b> fecha na próxima contagem física do ESTOQUE: inicial + entradas − contagem nova, sem número negativo (‡ ajuste).');
+  $('esResumo').innerHTML='<p class="bpo-hint">'+linhas.length+' produtos</p>'+linhas.slice(0,300).map(function(l){
+    var extra='';
+    if(contagemNova)extra='<br>contagem nova <b>'+fmtQ(l.contagemNova)+'</b> · saída oficial <b>'+
+      fmtQ(l.saidaOficial)+(l.ajusteSaida?' ‡':'')+'</b> · divergência <b>'+fmtQ(l.divergencia)+
+      '</b> ('+esc(l.divergenciaTipo)+')';
+    return '<div class="bpo-saldo-item"><div class="bpo-item-nome">'+esc(l.nome)+
+      (l.cod?' <span class="bpo-hint">('+esc(l.cod)+')</span>':'')+'</div>'+
+      '<div class="bpo-saldo-conta">inicial <b>'+fmtQ(l.inicial)+'</b> + entradas <b>'+fmtQ(l.entradas)+
+      '</b> − saídas <b>'+fmtQ(l.saidas)+'</b> = saldo esperado <b class="bpo-saldo-total">'+
+      fmtQ(l.saldoEsperado)+(l.ajusteEsperado?' ‡':'')+' '+esc(l.un||'')+'</b>'+
+      (l.valorEntradas?' · entradas '+fmtR(l.valorEntradas):'')+extra+'</div></div>';
+  }).join('')+(linhas.length>300?'<p class="bpo-hint">Mostrando 300 de '+linhas.length+' — use a busca ou o CSV.</p>':'');
+}
+function csvMovimentosES(){
+  var movs=filtrarMovimentosES(esMovs,filtroES());
+  var linhas=[['data','tipo','origem','cod','produto','quantidade','unidade','setor','detalhe','valor','contabiliza']];
+  movs.forEach(function(m){linhas.push([m.data,m.tipo,m.origem,m.cod,nomeMov(m),m.qtd,m.un,m.setor,
+    m.detalhe,m.valor,m.contabiliza?'SIM':'NAO']);});
+  baixarCSV('entrada-e-saida-movimentos.csv',linhas);
+}
+function csvResumoES(){
+  var linhas=[['cod','produto','unidade','inicial_02-01-2027','entradas','saidas','saldoEsperado',
+    'ajusteEsperado','valorEntradas','contagemNova','saidaOficial','ajusteSaida','divergencia','divergenciaTipo']];
+  esResumo.forEach(function(l){linhas.push([l.cod,l.nome,l.un,l.inicial,l.entradas,l.saidas,
+    l.saldoEsperado,l.ajusteEsperado?'SIM':'NAO',l.valorEntradas,
+    l.contagemNova==null?'':l.contagemNova,l.saidaOficial==null?'':l.saidaOficial,
+    l.ajusteSaida?'SIM':'NAO',l.divergencia==null?'':l.divergencia,l.divergenciaTipo||'']);});
+  baixarCSV('entrada-e-saida-resumo.csv',linhas);
+}
+
 /* ---------- estilos (celular: campos grandes, cartões, nada cortado) ---------- */
 function montarEstilos(){
   if($('bpo-css'))return;
@@ -7943,7 +8267,7 @@ function montarEstilos(){
 
 /* ---------- início ---------- */
 function iniciar(){
-  montarEstilos(); montarAbaEsecao(); envolverGoTab(); envolverImportar(); montarTrava();
+  montarEstilos(); montarAbaEsecao(); montarAbaES(); envolverGoTab(); envolverImportar(); montarTrava();
   listarNotas(); renderItens();
   carregarCatalogo(false).then(function(){listarNotas();});
   atualizarSaldo(); atualizarProducao();
