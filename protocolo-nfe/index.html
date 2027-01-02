@@ -7314,7 +7314,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
 <script>
 /*BPO-MODULE-START*/
 /* ============================================================
-   BPO v1.3 · 02/01/2027 — Entradas BPO + Entrada e Saída indexada + Gestão de Estoque + Conferência do Dia (módulo injetado)
+   BPO v1.4 · 02/01/2027 — Fila de notas para dar entrada + Entradas BPO + Entrada e Saída indexada + Gestão de Estoque + Conferência do Dia (módulo injetado)
    Não altera as telas/funções existentes: só adiciona aba, seção,
    envolve goTab/importarXML e publica registro a registro no RTDB
    do Requisição (entradasBPO / bpoConfig/dePara).
@@ -7322,7 +7322,7 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{garantirCatalog
    ============================================================ */
 (function(){
 'use strict';
-var BPO_VERSAO='BPO v1.3 · 02/01/2027';
+var BPO_VERSAO='BPO v1.4 · 02/01/2027';
 var RTDB='https://requisicao-elton-default-rtdb.firebaseio.com';
 var DATA_INICIAL='2027-01-02'; /* contagem ESTOQUE físico 02/01/2027 = estoque inicial oficial */
 
@@ -7382,6 +7382,82 @@ function montarEntradas(nota,edits,opts){
       origem:'BPO Protocolo NF-e', criadoEm:opts.criadoEm||agora, atualizadoEm:agora
     };
   });
+}
+
+/* ---------- fila de notas para dar entrada (v1.4): funções puras ----------
+   Critério EXATO da fila (também escrito na tela):
+   1) já lançada (chave em entradasBPO/local) -> FORA da fila, vai para "Entrada dada";
+   2) recém-importada (marcada na importação a partir da v1.4) -> NA fila, selo
+      "recém-importada"; emissão < 02/01/2027 ganha aviso de emissão antiga;
+   3) emissão >= 02/01/2027 e não lançada -> NA fila, selo "ciclo atual";
+   4) demais (pré-ciclo já existentes no painel, sem marca de importação recente)
+      -> FORA da fila, só arquivo/histórico; reimportar o XML traz para a fila. */
+function emissaoISOde(nota){
+  var t=String((nota&&(nota.emissao||nota.dataEmissao))||'');
+  var m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m)return m[3]+'-'+m[2]+'-'+m[1];
+  return t.slice(0,10);
+}
+function classificarNotaFila(nota,ctx){
+  ctx=ctx||{}; nota=nota||{};
+  var chave=String(nota.chave||'');
+  var emissao=emissaoISOde(nota);
+  var lancadas=ctx.lancadas||{}, recentes=ctx.importadasRecentes||{};
+  var lancada=!!(chave&&lancadas[chave]);
+  var recemImportada=!!((chave&&recentes[chave])||nota.bpoImportadaEm);
+  var emissaoAntiga=!!(emissao&&emissao<DATA_INICIAL);
+  var cicloAtual=!!(emissao&&emissao>=DATA_INICIAL);
+  if(lancada)return{naFila:false,lancada:true,recemImportada:recemImportada,
+    emissaoAntiga:emissaoAntiga,cicloAtual:cicloAtual,emissao:emissao,
+    motivo:'já lançada — entrada dada (fora da fila para não lançar 2 vezes)'};
+  if(recemImportada)return{naFila:true,lancada:false,recemImportada:true,
+    emissaoAntiga:emissaoAntiga,cicloAtual:cicloAtual,emissao:emissao,
+    motivo:emissaoAntiga?'recém-importada — emissão antiga, confira antes de dar entrada'
+      :'recém-importada'};
+  if(cicloAtual)return{naFila:true,lancada:false,recemImportada:false,
+    emissaoAntiga:false,cicloAtual:true,emissao:emissao,
+    motivo:'ciclo atual (emissão a partir de 02/01/2027)'};
+  return{naFila:false,lancada:false,recemImportada:false,
+    emissaoAntiga:emissaoAntiga,cicloAtual:false,emissao:emissao,
+    motivo:'pré-ciclo já existente no painel — fora da fila (arquivo/histórico); reimporte o XML para trazer para a fila'};
+}
+/* Agrupa registros entradasBPO por chave da nota (detecção de nota lançada). */
+function agruparLancadas(registros){
+  var lista=Array.isArray(registros)?registros:
+    Object.keys(registros||{}).map(function(k){return registros[k];});
+  var mapa={};
+  lista.forEach(function(r){
+    if(!r||!r.chave)return;
+    var g=mapa[r.chave];
+    if(!g){g=mapa[r.chave]={chave:String(r.chave),numeroNF:String(r.numeroNF||''),
+      fornecedor:r.fornecedor||'',valor:0,itens:0,criadoEm:r.criadoEm||'',
+      atualizadoEm:r.atualizadoEm||'',dataRecebimento:r.dataRecebimento||'',
+      dataEmissao:r.dataEmissao||'',registros:[]};}
+    g.itens++; g.valor=Math.round((g.valor+num(r.valorTotal))*100)/100;
+    if(r.criadoEm&&(!g.criadoEm||r.criadoEm<g.criadoEm))g.criadoEm=r.criadoEm;
+    if(r.atualizadoEm&&r.atualizadoEm>g.atualizadoEm)g.atualizadoEm=r.atualizadoEm;
+    if(!g.dataRecebimento&&r.dataRecebimento)g.dataRecebimento=r.dataRecebimento;
+    g.registros.push(r);
+  });
+  Object.keys(mapa).forEach(function(k){
+    mapa[k].registros.sort(function(a,b){return String(a.id).localeCompare(String(b.id));});
+  });
+  return mapa;
+}
+/* Grupo de notas -> registros planos. Id determinístico por nota+item:
+   reconfirmar/c corrigir gera os MESMOS ids (atualiza, não duplica).
+   opts.criadosEmPorId preserva o criadoEm anterior de cada registro. */
+function montarEntradasGrupo(grupo,opts){
+  opts=opts||{}; var registros=[];
+  (grupo||[]).forEach(function(g){
+    if(!g||!g.nota)return;
+    montarEntradas(g.nota,g.edits,opts).forEach(function(r){
+      var anterior=opts.criadosEmPorId&&opts.criadosEmPorId[r.id];
+      if(anterior)r.criadoEm=anterior;
+      registros.push(r);
+    });
+  });
+  return registros;
 }
 function codDaChaveInicial(k){var p=String(k||'').split('_');return p.length>1?p[0]:'';}
 function nomeDaChaveInicial(k,catalogoPorCod){
@@ -7842,7 +7918,9 @@ var BPO={VERSAO:BPO_VERSAO,DATA_INICIAL:DATA_INICIAL,norm:norm,num:num,sanitizar
   extrairAjustesGE:extrairAjustesGE,montarProdutosGE:montarProdutosGE,
   saldoAssinadoGE:saldoAssinadoGE,aberturaDiaGE:aberturaDiaGE,kardexGE:kardexGE,
   ultimoPrecoGE:ultimoPrecoGE,resumoGestaoGE:resumoGestaoGE,
-  divergenciaInventarioGE:divergenciaInventarioGE,fechamentoPeriodoGE:fechamentoPeriodoGE};
+  divergenciaInventarioGE:divergenciaInventarioGE,fechamentoPeriodoGE:fechamentoPeriodoGE,
+  emissaoISOde:emissaoISOde,classificarNotaFila:classificarNotaFila,
+  agruparLancadas:agruparLancadas,montarEntradasGrupo:montarEntradasGrupo};
 if(typeof window!=='undefined')window.BPO=BPO;
 if(typeof module!=='undefined'&&module.exports)module.exports=BPO;
 if(typeof document==='undefined')return;
@@ -7851,8 +7929,14 @@ if(typeof document==='undefined')return;
 var catalogo=[];            /* [{cod,nome,un}] RTDB + local */
 var catalogoPorCod={};
 var catalogoPorNome={};
-var notaAtual=null;         /* chave */
-var edits=[];               /* edições por item da nota atual */
+var notaAtual=null;         /* chave (compat: primeira nota do grupo) */
+var edits=[];               /* compat: edições da primeira nota do grupo */
+var grupoAtual=[];          /* [{chave,nota,edits,correcao}] sendo relacionado */
+var modoCorrecao=false;     /* grupo aberto pelo botão Corrigir (entrada dada) */
+var filaSelecionadas={};    /* chave -> true (checkbox da fila) */
+var filaVisivel=[];         /* chaves visíveis na fila (após busca) */
+var lancadasCache={};       /* chave -> info agrupada (entradasBPO fresco) */
+var filaBuscando=false;
 var saldoLinhas=[]; var entradasCache=[];
 var contagemInicial=null; var contagemNova=null;
 function $(id){return document.getElementById(id);}
@@ -7898,15 +7982,34 @@ function montarAbaEsecao(){
     var sec=document.createElement('section'); sec.id='p-bpo'; sec.style.display='none';
     sec.innerHTML=
     '<div class="card bpo-card"><div class="bpo-ver">'+BPO_VERSAO+' · Gestão (valores só aqui)</div>'+
-    '<h2>📥 Entradas BPO — Produtos que entraram</h2>'+
-    '<p class="bpo-hint">Importe o XML no Protocolo (ou escolha uma nota já importada abaixo), confira item a item, ajuste o fator (ex.: 2 CX × 12 = 24 UN), vincule ao produto do estoque e confirme. Reconfirmar a mesma nota <b>não duplica</b> — atualiza o mesmo registro. Item <b>🥩 Açougue</b> não entra no estoque por aqui: vai pelo Açougue (Produção).</p>'+
-    '<label class="bpo-lab">Nota importada</label><select id="bpoNotaSel" class="bpo-inp"></select>'+
+    '<h2 id="bpoFilaTitulo">🧾 Notas para dar entrada (0)</h2>'+
+    '<p class="bpo-hint"><b>Critério da fila:</b> só entram notas do <b>ciclo atual</b> (emissão a partir de 02/01/2027) '+
+    'ou <b>recém-importadas/puxadas agora</b> (importar o XML traz a nota para a fila, mesmo com emissão antiga — confira antes). '+
+    'Nota <b>antiga pré-ciclo</b> já existente no painel <b>não aparece aqui</b> (fica no arquivo/histórico do Protocolo). '+
+    'Depois de dar entrada, a nota <b>sai da fila</b> e vai para <b>✅ Entrada dada</b> — para não lançar 2 vezes. '+
+    'Reabrir é só pelo botão <b>Corrigir</b>, atualizando sem duplicar.</p>'+
+    '<input id="bpoBuscaFila" class="bpo-inp" placeholder="🔎 Buscar na fila (NF, fornecedor…)">'+
+    '<div class="bpo-row" style="justify-content:space-between;align-items:center">'+
+    '<label class="bpo-check bpo-check-big"><input type="checkbox" id="bpoSelTodas"> Selecionar todas</label>'+
+    '<button class="bpo-btn bpo-btn-ghost" id="bpoAtualizarFila">↻ Atualizar fila</button></div>'+
+    '<div id="bpoFila"></div>'+
+    '<button class="bpo-btn bpo-btn-big" id="bpoRelacionar" disabled>Relacionar selecionadas (0)</button>'+
+    '<div id="bpoFilaStatus" class="bpo-status"></div></div>'+
+
+    '<div class="card bpo-card" id="bpoGrupoCard"><h2>🔗 Relacionar / dar entrada no grupo</h2>'+
+    '<p class="bpo-hint">Confira item a item do grupo selecionado, ajuste o fator (ex.: 2 CX × 12 = 24 UN), vincule ao produto do estoque e confirme <b>uma vez só</b> para o grupo inteiro. '+
+    'Item <b>🥩 Açougue</b> não entra no estoque por aqui: vai pelo Açougue (Produção). Confirmar de novo/c corrigir <b>não duplica</b> — atualiza os mesmos registros.</p>'+
     '<label class="bpo-lab">Data de recebimento físico</label><input type="date" id="bpoReceb" class="bpo-inp">'+
-    '<div class="bpo-row"><button class="bpo-btn" id="bpoMarcarAcougue">🥩 Marcar nota inteira Açougue</button>'+
-    '<button class="bpo-btn bpo-btn-ghost" id="bpoRecarregarCat">↻ Atualizar catálogo do estoque</button></div>'+
+    '<div class="bpo-row"><button class="bpo-btn bpo-btn-ghost" id="bpoRecarregarCat">↻ Atualizar catálogo do estoque</button></div>'+
     '<div id="bpoNotaInfo" class="bpo-hint"></div><div id="bpoItens"></div>'+
-    '<button class="bpo-btn bpo-btn-big" id="bpoConfirmar">✅ Confirmar entrada no estoque</button>'+
+    '<button class="bpo-btn bpo-btn-big" id="bpoConfirmar" disabled>✅ Confirmar entrada do grupo</button>'+
     '<div id="bpoStatus" class="bpo-status"></div></div>'+
+
+    '<div class="card bpo-card"><h2 id="bpoLancadasTitulo">✅ Entrada dada (0)</h2>'+
+    '<p class="bpo-hint">Notas já lançadas (base entradasBPO + cópia deste aparelho). Não voltam para a fila. '+
+    '<b>Corrigir</b> é só para correção deliberada: reabre os itens e atualiza os mesmos registros, <b>sem duplicar</b>.</p>'+
+    '<div id="bpoLancadas"></div></div>'+
+
 
     '<div class="card bpo-card"><h2>📦 Saldo do estoque</h2>'+
     '<p class="bpo-hint" id="bpoSaldoInfo">Estoque inicial oficial: contagem do ESTOQUE físico de 02/01/2027 + entradas BPO confirmadas (sem Açougue) = saldo atual.</p>'+
@@ -7929,14 +8032,22 @@ function montarAbaEsecao(){
   /* versão visível na abertura */
   if(main&&!$('bpoVerStrip')){
     var strip=document.createElement('div'); strip.id='bpoVerStrip'; strip.className='bpo-ver-strip';
-    strip.innerHTML='📦 <b>'+BPO_VERSAO+'</b> — abas <b>Entradas BPO</b>, <b>Entrada e Saída</b>, <b>Gestão de Estoque</b> e <b>Conferência do Dia</b> ativas · Gestão, valores só aqui';
+    strip.innerHTML='📦 <b>'+BPO_VERSAO+'</b> — <b>fila de notas para dar entrada</b> na aba <b>Entradas BPO</b>, <b>Entrada e Saída</b>, <b>Gestão de Estoque</b> e <b>Conferência do Dia</b> ativas · Gestão, valores só aqui';
     main.insertBefore(strip,main.firstChild);
   }
   $('bpoReceb').value=hojeISO();
-  $('bpoNotaSel').addEventListener('change',function(){abrirNota(this.value);});
-  $('bpoMarcarAcougue').addEventListener('click',function(){
-    edits.forEach(function(e){e.acougue=true;}); renderItens();
-    aviso('Nota inteira marcada 🥩 Açougue — vai pelo Açougue, não contabiliza no estoque.');
+  $('bpoBuscaFila').addEventListener('input',renderFila);
+  $('bpoSelTodas').addEventListener('change',function(){
+    var on=this.checked;
+    filaVisivel.forEach(function(k){if(on)filaSelecionadas[k]=true;else delete filaSelecionadas[k];});
+    renderFila();
+  });
+  $('bpoAtualizarFila').addEventListener('click',function(){atualizarFila(true);});
+  $('bpoRelacionar').addEventListener('click',function(){
+    var chaves=Object.keys(filaSelecionadas).filter(function(k){return filaSelecionadas[k];});
+    if(!chaves.length){aviso('Selecione pelo menos uma nota da fila.',true);return;}
+    abrirGrupo(chaves,false);
+    var card=$('bpoGrupoCard'); if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
   });
   $('bpoRecarregarCat').addEventListener('click',function(){carregarCatalogo(true);});
   $('bpoConfirmar').addEventListener('click',confirmarEntrada);
@@ -7973,7 +8084,9 @@ function envolverGoTab(){
   window.goTab._bpo=true;
 }
 
-/* importarXML: monitora ST.notas e abre "Produtos que entraram" da nota importada */
+/* importarXML: marca a nota como recém-importada (traz para a fila mesmo com
+   emissão antiga) e abre o grupo importado para relacionar. Nota já lançada
+   NÃO volta para a fila: fica em "Entrada dada" (correção deliberada). */
 function envolverImportar(){
   if(typeof window.importarXML!=='function'||window.importarXML._bpo)return;
   var orig=window.importarXML;
@@ -7988,9 +8101,34 @@ function envolverImportar(){
       var mudou=Object.keys(notas).filter(function(k){return antes[k]!==notas[k];});
       if(mudou.length){
         clearInterval(iv);
-        var chave=mudou[mudou.length-1];
-        setTimeout(function(){window.goTab('bpo');abrirNota(chave);
-          aviso('📥 Produtos que entraram — confira e confirme a entrada.');},350);
+        var agora=new Date().toISOString();
+        var importadas=lsGet('bpoImportadas_v1',{});
+        mudou.forEach(function(k){
+          importadas[k]=agora;
+          try{if(notas[k])notas[k].bpoImportadaEm=agora;}catch(e){}
+        });
+        lsSet('bpoImportadas_v1',importadas);
+        try{if(typeof window.save==='function')window.save();}catch(e){}
+        atualizarFila().then(function(){
+          window.goTab('bpo');
+          var ctx=ctxFila();
+          var naFila=mudou.filter(function(k){
+            return classificarNotaFila(notas[k],ctx).naFila;});
+          var jaLancadas=mudou.length-naFila.length;
+          if(naFila.length){
+            filaSelecionadas={};
+            naFila.forEach(function(k){filaSelecionadas[k]=true;});
+            renderFila();
+            abrirGrupo(naFila,false);
+            aviso('📥 '+naFila.length+' nota(s) na fila para dar entrada — confira e confirme o grupo.'+
+              (jaLancadas?' '+jaLancadas+' já tinha(m) entrada dada e não voltou(aram) para a fila.':''));
+          }else{
+            renderFila(); renderLancadas();
+            aviso('✅ Essa nota já tem entrada dada — não voltou para a fila. Para mexer, use Corrigir em "Entrada dada".');
+            var st=$('bpoFilaStatus');
+            if(st)st.innerHTML='✅ Nota importada já lançada: ficou em <b>✅ Entrada dada</b> (correção só pelo botão Corrigir, sem duplicar).';
+          }
+        });
       }else if(tentativas>60)clearInterval(iv);
     },250);
     return r;
@@ -8027,30 +8165,163 @@ function carregarCatalogo(mostrarAviso){
     if(dl)dl.innerHTML=catalogo.map(function(p){
       return '<option value="'+esc(p.nome)+'">'+esc((p.cod?p.cod+' · ':'')+(p.un||''))+'</option>';}).join('');
     if(mostrarAviso)aviso('Catálogo do estoque: '+catalogo.length+' produtos.');
-    if(notaAtual)renderItens();
+    if(grupoAtual.length)renderItens();
     return catalogo;
   });
 }
 
-/* ---------- nota → itens editáveis ---------- */
-function listarNotas(){
-  var sel=$('bpoNotaSel'); if(!sel)return;
-  var notas=(getST()&&getST().notas)||{};
-  var chaves=Object.keys(notas).sort(function(a,b){
-    return String(notas[b].emissao||'').localeCompare(String(notas[a].emissao||''));});
-  sel.innerHTML='<option value="">— escolher nota importada ('+chaves.length+') —</option>'+
-    chaves.map(function(k){var n=notas[k];
-      return '<option value="'+esc(k)+'">NF '+esc(n.numero||'?')+' · '+esc(n.emit||'')+
-        ' · '+esc(String(n.emissao||'').slice(0,10))+' · '+((n.itens||[]).length)+' itens</option>';}).join('');
-  if(notaAtual)sel.value=notaAtual;
+/* ---------- fila de notas / grupo / entrada dada (v1.4) ---------- */
+function fmtDataCurta(iso){
+  var p=String(iso||'').slice(0,10).split('-');
+  return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'—');
 }
-function abrirNota(chave){
+function fmtDataHora(iso){
+  if(!iso)return '—';
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return String(iso);
+  return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function valorNota(n){
+  if(n&&num(n.valor)>0)return num(n.valor);
+  return Math.round(((n&&n.itens)||[]).reduce(function(t,it){return t+numXML(it.vt);},0)*100)/100;
+}
+/* Contexto da classificação: lançadas (nuvem fresca + cópia local + registro
+   local de lançadas) e recém-importadas (marca da importação v1.4). */
+function ctxFila(){
+  var lancadas={};
+  Object.keys(lancadasCache).forEach(function(k){lancadas[k]=lancadasCache[k];});
+  var locais=agruparLancadas(lsGet('bpoEntradas_v1',{}));
+  Object.keys(locais).forEach(function(k){if(!lancadas[k])lancadas[k]=locais[k];});
+  var registro=lsGet('bpoLancadas_v1',{});
+  Object.keys(registro).forEach(function(k){if(!lancadas[k])lancadas[k]=registro[k];});
+  return{lancadas:lancadas,importadasRecentes:lsGet('bpoImportadas_v1',{})};
+}
+function atualizarFila(mostrarAviso){
+  renderFila(); renderLancadas();
+  if(filaBuscando)return filaBuscando;
+  filaBuscando=buscarJSON('entradasBPO').then(function(d){
+    filaBuscando=false;
+    if(d&&typeof d==='object'){
+      lancadasCache=agruparLancadas(d);
+      entradasCache=Object.keys(d).map(function(id){return d[id];});
+    }
+    renderFila(); renderLancadas();
+    if(mostrarAviso)aviso('Fila atualizada.');
+  }).catch(function(){filaBuscando=false;});
+  return filaBuscando;
+}
+/* compat: goTab/iniciar chamam listarNotas() */
+function listarNotas(){return atualizarFila();}
+function selosNota(cls){
+  var h='';
+  if(cls.cicloAtual)h+=' <span class="bpo-selo bpo-selo-ciclo">ciclo atual</span>';
+  if(cls.recemImportada)h+=' <span class="bpo-selo bpo-selo-recem">recém-importada</span>';
+  if(cls.emissaoAntiga)h+=' <span class="bpo-selo bpo-selo-antiga">⚠️ emissão antiga — confira antes de dar entrada</span>';
+  return h;
+}
+function atualizarBotoesFila(totalFila){
+  var n=Object.keys(filaSelecionadas).filter(function(k){return filaSelecionadas[k];}).length;
+  var btn=$('bpoRelacionar');
+  if(btn){btn.textContent='Relacionar selecionadas ('+n+')'; btn.disabled=!n;}
+  var tit=$('bpoFilaTitulo');
+  if(tit&&totalFila!=null)tit.textContent='🧾 Notas para dar entrada ('+totalFila+')';
+  var todas=$('bpoSelTodas');
+  if(todas)todas.checked=!!filaVisivel.length&&filaVisivel.every(function(k){return filaSelecionadas[k];});
+}
+function renderFila(){
+  var box=$('bpoFila'); if(!box)return;
   var notas=(getST()&&getST().notas)||{};
-  var n=notas[chave]; if(!n)return;
-  notaAtual=chave;
-  var sel=$('bpoNotaSel'); if(sel)sel.value=chave;
+  var ctx=ctxFila();
+  var fila=[], foraArquivo=0;
+  Object.keys(notas).forEach(function(k){
+    var n=notas[k]; if(!n)return;
+    if(!n.chave)n=Object.assign({},n,{chave:k});
+    var cls=classificarNotaFila(n,ctx);
+    if(cls.naFila)fila.push({chave:k,nota:n,cls:cls});
+    else if(!cls.lancada)foraArquivo++;
+  });
+  /* seleção só vale para nota que continua na fila */
+  var naFila={}; fila.forEach(function(x){naFila[x.chave]=1;});
+  Object.keys(filaSelecionadas).forEach(function(k){if(!naFila[k])delete filaSelecionadas[k];});
+  fila.sort(function(a,b){
+    return String(a.cls.emissao).localeCompare(String(b.cls.emissao))||
+      String(a.nota.numero||'').localeCompare(String(b.nota.numero||''));});
+  var q=norm(($('bpoBuscaFila')||{}).value||'');
+  var visiveis=fila.filter(function(x){
+    return !q||norm((x.nota.numero||'')+' '+(x.nota.emit||'')+' '+x.chave).indexOf(q)>=0;});
+  filaVisivel=visiveis.map(function(x){return x.chave;});
+  if(!fila.length){
+    box.innerHTML='<p class="bpo-hint">🎉 <b>Fila vazia</b> — nenhuma nota do ciclo atual ou recém-importada esperando entrada.'+
+      (foraArquivo?' '+foraArquivo+' nota(s) antiga(s) pré-ciclo estão fora da fila (arquivo/histórico); reimporte o XML para trazer para cá.':'')+'</p>';
+  }else if(!visiveis.length){
+    box.innerHTML='<p class="bpo-hint">Nenhuma nota da fila para essa busca ('+fila.length+' na fila).</p>';
+  }else{
+    box.innerHTML=visiveis.map(function(x){
+      var n=x.nota;
+      return '<label class="bpo-fila-item"><input type="checkbox" data-fila="'+esc(x.chave)+'"'+
+        (filaSelecionadas[x.chave]?' checked':'')+'>'+
+        '<span class="bpo-fila-txt"><b>NF '+esc(n.numero||'?')+'</b> · '+esc(n.emit||'')+selosNota(x.cls)+
+        '<span class="bpo-hint" style="display:block">emissão '+esc(fmtDataCurta(x.cls.emissao))+
+        ' · '+(n.itens||[]).length+' itens · <b>'+fmtR(valorNota(n))+'</b></span></span></label>';
+    }).join('')+
+    (foraArquivo?'<p class="bpo-hint">'+foraArquivo+' nota(s) antiga(s) pré-ciclo fora da fila (arquivo/histórico) — reimporte o XML para trazer.</p>':'');
+    box.querySelectorAll('[data-fila]').forEach(function(inp){
+      inp.addEventListener('change',function(){
+        if(inp.checked)filaSelecionadas[inp.dataset.fila]=true;
+        else delete filaSelecionadas[inp.dataset.fila];
+        atualizarBotoesFila(fila.length);
+      });
+    });
+  }
+  atualizarBotoesFila(fila.length);
+}
+function renderLancadas(){
+  var box=$('bpoLancadas'); if(!box)return;
+  var lancadas=ctxFila().lancadas;
+  var lista=Object.keys(lancadas).map(function(k){return lancadas[k];})
+    .sort(function(a,b){return String(b.atualizadoEm||b.criadoEm||'')
+      .localeCompare(String(a.atualizadoEm||a.criadoEm||''));});
+  var tit=$('bpoLancadasTitulo');
+  if(tit)tit.textContent='✅ Entrada dada ('+lista.length+')';
+  if(!lista.length){
+    box.innerHTML='<p class="bpo-hint">Nenhuma nota com entrada dada ainda.</p>';return;
+  }
+  box.innerHTML=lista.map(function(g){
+    return '<div class="bpo-fila-item"><span class="bpo-fila-txt">'+
+      '<b>NF '+esc(g.numeroNF||'?')+'</b> · '+esc(g.fornecedor||'')+
+      ' <span class="bpo-selo bpo-selo-dada">✅ entrada dada</span>'+
+      '<span class="bpo-hint" style="display:block">'+(g.itens||0)+' itens · <b>'+fmtR(g.valor)+'</b>'+
+      ' · recebimento '+esc(fmtDataCurta(g.dataRecebimento))+
+      ' · entrada em '+esc(fmtDataHora(g.atualizadoEm||g.criadoEm))+'</span></span>'+
+      '<button class="bpo-btn bpo-btn-ghost" data-corrigir="'+esc(g.chave)+'">Corrigir</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-corrigir]').forEach(function(btn){
+    btn.addEventListener('click',function(){corrigirNota(btn.dataset.corrigir);});
+  });
+}
+function corrigirNota(chave){
+  var g=ctxFila().lancadas[chave]||{};
+  var ok=window.confirm('Corrigir a NF '+(g.numeroNF||'?')+' ('+(g.fornecedor||'')+')?\n\n'+
+    'Isso é uma CORREÇÃO deliberada de uma nota que já tem entrada dada. '+
+    'Ao confirmar, os mesmos registros são ATUALIZADOS — não duplica e a nota não volta para a fila.');
+  if(!ok)return;
+  abrirGrupo([chave],true);
+  var card=$('bpoGrupoCard'); if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
+}
+/* Nota lançada que não está mais em ST.notas: reconstrói dos registros. */
+function notaReconstruida(g){
+  return{chave:g.chave,numero:g.numeroNF,emit:g.fornecedor,emissao:g.dataEmissao,
+    valor:g.valor,itens:(g.registros||[]).map(function(r){
+      return{xProd:r.itemNota,cProd:r.cProd,q:r.qtdNota,u:r.unNota,
+        vu:r.valorUnitNota,vt:r.valorTotal};})};
+}
+function criarEdits(n,registrosLancados){
   var dePara=lsGet('bpoDePara_v1',{});
-  edits=(n.itens||[]).map(function(it){
+  return (n.itens||[]).map(function(it,i){
+    var r=registrosLancados&&registrosLancados[i];
+    if(r)return{produtoEstoque:r.produtoEstoque||'',codEstoque:r.codEstoque||'',
+      sugestao:false,fator:num(r.fator)||1,qtdFinal:num(r.qtdFinal),qtdManual:true,
+      unFinal:r.unFinal||it.u||'UN',acougue:!!r.acougue};
     var lembrado=dePara[chaveDePara(n.emit,it.xProd)]||{};
     var sug=(!lembrado.produtoEstoque)?sugerirProduto(it.xProd,catalogo):null;
     var fator=lembrado.fator||((typeof window.guessFator==='function')?window.guessFator(it.xProd):1)||1;
@@ -8063,39 +8334,88 @@ function abrirNota(chave){
       acougue:!!lembrado.acougue
     };
   });
-  $('bpoNotaInfo').innerHTML='NF <b>'+esc(n.numero||'?')+'</b> · '+esc(n.emit||'')+
-    ' · emissão '+esc(String(n.emissao||'').slice(0,10))+' · '+(n.itens||[]).length+' itens'+
-    (n.valor?' · total '+fmtR(n.valor):'');
+}
+function abrirGrupo(chaves,correcao){
+  var notas=(getST()&&getST().notas)||{};
+  var ctx=ctxFila();
+  grupoAtual=[]; modoCorrecao=!!correcao;
+  (chaves||[]).forEach(function(chave){
+    var n=notas[chave];
+    var g=ctx.lancadas[chave];
+    if(!n&&g&&g.registros)n=notaReconstruida(g);
+    if(!n)return;
+    if(!n.chave)n=Object.assign({},n,{chave:chave});
+    grupoAtual.push({chave:chave,nota:n,correcao:!!correcao,
+      cls:classificarNotaFila(n,ctx),
+      edits:criarEdits(n,correcao&&g?g.registros:null)});
+  });
+  notaAtual=grupoAtual.length?grupoAtual[0].chave:null;
+  edits=grupoAtual.length?grupoAtual[0].edits:[];
+  if(correcao&&grupoAtual.length){
+    var g0=ctx.lancadas[grupoAtual[0].chave];
+    if(g0&&g0.dataRecebimento&&$('bpoReceb'))$('bpoReceb').value=g0.dataRecebimento;
+  }
   renderItens();
 }
+/* compat com o fluxo antigo de abrir uma nota */
+function abrirNota(chave){abrirGrupo([chave],false);}
 function renderItens(){
   var box=$('bpoItens'); if(!box)return;
-  var n=notaAtual&&getST()&&getST().notas?getST().notas[notaAtual]:null;
-  if(!n){box.innerHTML='<p class="bpo-hint">Escolha uma nota acima ou importe o XML no Protocolo — os produtos que entraram aparecem aqui.</p>';return;}
-  box.innerHTML=(n.itens||[]).map(function(it,i){
-    var e=edits[i]||{};
-    var semVinculo=!String(e.codEstoque||'').trim();
-    return '<div class="bpo-item'+(e.acougue?' bpo-acougue':'')+'">'+
-    '<div class="bpo-item-nome">'+(i+1)+'. '+esc(it.xProd||'')+
-      (e.acougue?' <span class="bpo-tag">🥩 vai pelo Açougue</span>':'')+
-      (semVinculo&&!e.acougue?' <span class="bpo-tag bpo-tag-warn">sem vínculo</span>':'')+'</div>'+
-    '<div class="bpo-grid">'+
-    '<div><label class="bpo-lab">Qtd na nota</label><div class="bpo-fixo">'+fmtQ(numXML(it.q))+' '+esc(it.u||'')+'</div></div>'+
-    '<div><label class="bpo-lab">Fator (ex.: CX × 12)</label><input class="bpo-inp" type="number" step="any" min="0" data-i="'+i+'" data-f="fator" value="'+esc(e.fator)+'"></div>'+
-    '<div><label class="bpo-lab">Qtd final no estoque</label><input class="bpo-inp" type="number" step="any" min="0" data-i="'+i+'" data-f="qtdFinal" value="'+esc(e.qtdFinal)+'"></div>'+
-    '<div><label class="bpo-lab">Unidade final</label><input class="bpo-inp" data-i="'+i+'" data-f="unFinal" value="'+esc(e.unFinal||'')+'"></div>'+
-    '</div>'+
-    '<label class="bpo-lab">Produto do estoque (de-para)'+(e.sugestao?' · sugestão, confirme':'')+'</label>'+
-    '<input class="bpo-inp" list="bpoCatalogoList" data-i="'+i+'" data-f="produtoEstoque" value="'+esc(e.produtoEstoque||'')+'" placeholder="Buscar no catálogo… (vazio = entra com o nome da nota, sem vínculo)">'+
-    '<div class="bpo-row" style="justify-content:space-between;align-items:center">'+
-    '<span class="bpo-hint">'+(e.codEstoque?('cód. '+esc(e.codEstoque)+' · '):'')+'valor da nota: <b>'+fmtR(numXML(it.vt))+'</b></span>'+
-    '<label class="bpo-check bpo-check-big"><input type="checkbox" data-i="'+i+'" data-f="acougue"'+(e.acougue?' checked':'')+'> 🥩 Açougue</label>'+
-    '</div></div>';
+  var info=$('bpoNotaInfo'), btn=$('bpoConfirmar');
+  if(!grupoAtual.length){
+    if(info)info.innerHTML='';
+    box.innerHTML='<p class="bpo-hint">Selecione nota(s) na fila acima e toque em <b>Relacionar selecionadas</b> — os itens do grupo aparecem aqui para conferir e dar entrada de uma vez.</p>';
+    if(btn){btn.disabled=true;btn.textContent='✅ Confirmar entrada do grupo';}
+    return;
+  }
+  var totalItens=grupoAtual.reduce(function(t,g){return t+(g.nota.itens||[]).length;},0);
+  if(info)info.innerHTML=(modoCorrecao?'✏️ <b>Correção</b> de ':'')+
+    '<b>'+grupoAtual.length+' nota(s)</b> · '+totalItens+' itens no grupo';
+  if(btn){btn.disabled=false;
+    btn.textContent=modoCorrecao?'✅ Confirmar correção (atualiza sem duplicar)'
+      :'✅ Confirmar entrada do grupo ('+grupoAtual.length+' nota(s) · '+totalItens+' itens)';}
+  box.innerHTML=grupoAtual.map(function(g,gi){
+    var n=g.nota;
+    var cab='<div class="bpo-grupo-nota">'+
+      (g.correcao?'<div class="bpo-banner-correcao">✏️ <b>Correção</b> — esta nota já tem entrada dada. Confirmar <b>atualiza</b> os mesmos registros, sem duplicar, e ela não volta para a fila.</div>':'')+
+      '<div class="bpo-item-nome">NF '+esc(n.numero||'?')+' · '+esc(n.emit||'')+selosNota(g.cls||{})+'</div>'+
+      '<div class="bpo-hint">emissão '+esc(fmtDataCurta(emissaoISOde(n)))+' · '+(n.itens||[]).length+
+      ' itens · total <b>'+fmtR(valorNota(n))+'</b></div>'+
+      '<div class="bpo-row"><button class="bpo-btn bpo-btn-ghost" data-acougue-nota="'+gi+'">🥩 Marcar nota inteira Açougue</button></div>';
+    var itens=(n.itens||[]).map(function(it,i){
+      var e=g.edits[i]||{};
+      var semVinculo=!String(e.codEstoque||'').trim();
+      return '<div class="bpo-item'+(e.acougue?' bpo-acougue':'')+'">'+
+      '<div class="bpo-item-nome">'+(i+1)+'. '+esc(it.xProd||'')+
+        (e.acougue?' <span class="bpo-tag">🥩 vai pelo Açougue</span>':'')+
+        (semVinculo&&!e.acougue?' <span class="bpo-tag bpo-tag-warn">sem vínculo</span>':'')+'</div>'+
+      '<div class="bpo-grid">'+
+      '<div><label class="bpo-lab">Qtd na nota</label><div class="bpo-fixo">'+fmtQ(numXML(it.q))+' '+esc(it.u||'')+'</div></div>'+
+      '<div><label class="bpo-lab">Fator (ex.: CX × 12)</label><input class="bpo-inp" type="number" step="any" min="0" data-g="'+gi+'" data-i="'+i+'" data-f="fator" value="'+esc(e.fator)+'"></div>'+
+      '<div><label class="bpo-lab">Qtd final no estoque</label><input class="bpo-inp" type="number" step="any" min="0" data-g="'+gi+'" data-i="'+i+'" data-f="qtdFinal" value="'+esc(e.qtdFinal)+'"></div>'+
+      '<div><label class="bpo-lab">Unidade final</label><input class="bpo-inp" data-g="'+gi+'" data-i="'+i+'" data-f="unFinal" value="'+esc(e.unFinal||'')+'"></div>'+
+      '</div>'+
+      '<label class="bpo-lab">Produto do estoque (de-para)'+(e.sugestao?' · sugestão, confirme':'')+'</label>'+
+      '<input class="bpo-inp" list="bpoCatalogoList" data-g="'+gi+'" data-i="'+i+'" data-f="produtoEstoque" value="'+esc(e.produtoEstoque||'')+'" placeholder="Buscar no catálogo… (vazio = entra com o nome da nota, sem vínculo)">'+
+      '<div class="bpo-row" style="justify-content:space-between;align-items:center">'+
+      '<span class="bpo-hint">'+(e.codEstoque?('cód. '+esc(e.codEstoque)+' · '):'')+'valor da nota: <b>'+fmtR(numXML(it.vt))+'</b></span>'+
+      '<label class="bpo-check bpo-check-big"><input type="checkbox" data-g="'+gi+'" data-i="'+i+'" data-f="acougue"'+(e.acougue?' checked':'')+'> 🥩 Açougue</label>'+
+      '</div></div>';
+    }).join('');
+    return cab+itens+'</div>';
   }).join('');
+  box.querySelectorAll('[data-acougue-nota]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var g=grupoAtual[Number(b.dataset.acougueNota)]; if(!g)return;
+      g.edits.forEach(function(e){e.acougue=true;}); renderItens();
+      aviso('NF '+(g.nota.numero||'?')+' inteira marcada 🥩 Açougue — vai pelo Açougue, não contabiliza no estoque.');
+    });
+  });
   box.querySelectorAll('[data-f]').forEach(function(inp){
     inp.addEventListener('change',function(){
-      var i=Number(inp.dataset.i), f=inp.dataset.f, e=edits[i]; if(!e)return;
-      var it=(n.itens||[])[i]||{};
+      var g=grupoAtual[Number(inp.dataset.g)]; if(!g)return;
+      var i=Number(inp.dataset.i), f=inp.dataset.f, e=g.edits[i]; if(!e)return;
+      var it=(g.nota.itens||[])[i]||{};
       if(f==='acougue'){e.acougue=inp.checked; renderItens(); return;}
       if(f==='fator'){e.fator=num(inp.value)||1; if(!e.qtdManual)e.qtdFinal=aplicarFator(numXML(it.q),e.fator); renderItens(); return;}
       if(f==='qtdFinal'){e.qtdFinal=num(inp.value); e.qtdManual=true; return;}
@@ -8110,16 +8430,23 @@ function renderItens(){
   });
 }
 
-/* ---------- confirmar entrada (registro a registro, id determinístico) ---------- */
+/* ---------- confirmar entrada do grupo (registro a registro, id determinístico) ---------- */
 function confirmarEntrada(){
-  var n=notaAtual&&getST()&&getST().notas?getST().notas[notaAtual]:null;
   var st=$('bpoStatus');
-  if(!n){aviso('Escolha/importe uma nota primeiro.',true);return;}
+  if(!grupoAtual.length){aviso('Selecione nota(s) na fila e relacione o grupo primeiro.',true);return;}
+  var eraCorrecao=modoCorrecao;
+  var qtdNotas=grupoAtual.length;
   var recebimento=$('bpoReceb').value||hojeISO();
-  var registros=montarEntradas(n,edits,{dataRecebimento:recebimento});
-  /* preserva criadoEm de confirmação anterior (mesmo id = atualiza, não duplica) */
+  /* preserva criadoEm anterior (mesmo id = atualiza, não duplica) */
   var locais=lsGet('bpoEntradas_v1',{});
-  registros.forEach(function(r){if(locais[r.id]&&locais[r.id].criadoEm)r.criadoEm=locais[r.id].criadoEm;});
+  var criados={};
+  Object.keys(locais).forEach(function(id){if(locais[id]&&locais[id].criadoEm)criados[id]=locais[id].criadoEm;});
+  var lancadasAntes=ctxFila().lancadas;
+  Object.keys(lancadasAntes).forEach(function(k){
+    (lancadasAntes[k].registros||[]).forEach(function(r){
+      if(r.criadoEm&&!criados[r.id])criados[r.id]=r.criadoEm;});});
+  var registros=montarEntradasGrupo(grupoAtual,
+    {dataRecebimento:recebimento,criadosEmPorId:criados});
   /* lembra de-para/fator por fornecedor+item */
   var dePara=lsGet('bpoDePara_v1',{});
   registros.forEach(function(r){
@@ -8128,7 +8455,8 @@ function confirmarEntrada(){
       atualizadoEm:r.atualizadoEm};
   });
   lsSet('bpoDePara_v1',dePara);
-  st.textContent='Publicando '+registros.length+' registros…';
+  var btn=$('bpoConfirmar'); if(btn)btn.disabled=true;
+  st.textContent='Publicando '+registros.length+' registros de '+qtdNotas+' nota(s)…';
   var jobs=registros.map(function(r){
     return fetch(RTDB+'/entradasBPO/'+encodeURIComponent(r.id)+'.json',
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)})
@@ -8139,24 +8467,36 @@ function confirmarEntrada(){
     fetch(RTDB+'/bpoConfig/dePara/'+encodeURIComponent(k)+'.json',
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(dePara[k])}).catch(function(){});
   });
-  Promise.all(jobs).then(function(ok){
+  function fecharGrupo(ok,publicado,erro){
     ok.forEach(function(r){locais[r.id]=r;});
     lsSet('bpoEntradas_v1',locais);
+    var registro=lsGet('bpoLancadas_v1',{});
+    var agrupadas=agruparLancadas(ok);
+    Object.keys(agrupadas).forEach(function(k){
+      var g=agrupadas[k]; delete g.registros; registro[k]=g;
+      delete filaSelecionadas[k];
+    });
+    lsSet('bpoLancadas_v1',registro);
+    grupoAtual=[]; notaAtual=null; edits=[]; modoCorrecao=false;
+    renderItens();
     var est=ok.filter(function(r){return r.contabilizaEstoque;}).length;
     var aco=ok.length-est;
-    st.innerHTML='✅ Entrada confirmada: <b>'+ok.length+' itens</b> ('+est+' no estoque'+
-      (aco?', '+aco+' 🥩 pelo Açougue':'')+') · recebimento '+esc(recebimento)+
-      '. Reconfirmar atualiza os mesmos registros, sem duplicar.';
-    aviso('✅ Entrada BPO confirmada ('+ok.length+' itens).');
-    atualizarSaldo();
-  }).catch(function(err){
-    /* guarda local mesmo sem rede, para não perder a conferência */
-    registros.forEach(function(r){locais[r.id]=r;});
-    lsSet('bpoEntradas_v1',locais);
-    st.innerHTML='⚠️ Não consegui publicar no RTDB ('+esc(err.message||err)+'). '+
-      'A conferência ficou salva <b>neste aparelho</b> — confirme de novo com internet para publicar.';
-    aviso('Sem publicação no RTDB — salvo neste aparelho.',true);
-  });
+    if(publicado){
+      st.innerHTML='✅ '+(eraCorrecao?'Correção confirmada':'Entrada do grupo confirmada')+': <b>'+
+        qtdNotas+' nota(s) · '+ok.length+' itens</b> ('+est+' no estoque'+
+        (aco?', '+aco+' 🥩 pelo Açougue':'')+') · recebimento '+esc(fmtDataCurta(recebimento))+
+        '. A(s) nota(s) saiu(íram) da fila e está(ão) em <b>✅ Entrada dada</b> — sem duplicar.';
+      aviso('✅ '+(eraCorrecao?'Correção':'Entrada BPO')+' confirmada ('+qtdNotas+' nota(s), '+ok.length+' itens).');
+    }else{
+      st.innerHTML='⚠️ Não consegui publicar no RTDB ('+esc(erro&&erro.message||erro)+'). '+
+        'A conferência ficou salva <b>neste aparelho</b> e a(s) nota(s) está(ão) em <b>✅ Entrada dada</b> aqui — '+
+        'com internet, use <b>Corrigir</b> e confirme de novo para publicar (atualiza sem duplicar).';
+      aviso('Sem publicação no RTDB — salvo neste aparelho.',true);
+    }
+    atualizarFila(); atualizarSaldo();
+  }
+  Promise.all(jobs).then(function(ok){fecharGrupo(ok,true);})
+  .catch(function(err){fecharGrupo(registros,false,err);});
 }
 
 /* ---------- saldo / saída / produção ---------- */
@@ -8183,6 +8523,8 @@ function atualizarSaldo(){
     Object.keys(locais).forEach(function(id){mapa[id]=locais[id];});
     Object.keys(entradasNuvem||{}).forEach(function(id){mapa[id]=entradasNuvem[id];});
     entradasCache=Object.keys(mapa).map(function(id){return mapa[id];});
+    if(entradasNuvem)lancadasCache=agruparLancadas(entradasCache);
+    renderFila(); renderLancadas();
     var info=$('bpoSaldoInfo');
     if(contagemInicial){
       var qtd=Object.keys(contagemInicial.itensEstoque).length;
@@ -8926,7 +9268,7 @@ function pdfKardexGE(){
 }
 
 
-/* ---------- v1.3: índice único + Conferência do Dia ---------- */
+/* ---------- índice único + Conferência do Dia (v1.3, mantido na v1.4) ---------- */
 var PROD_RTDB='https://producao-7c728-default-rtdb.firebaseio.com';
 var indiceMovs=[]; var confDados=null; var confTimer=null; var confAtualizadoEm='';
 function arrDe(o){return o&&typeof o==='object'?Object.keys(o).map(function(k){var v=o[k];if(v&&typeof v==='object'&&!v._id)v._id=k;return v;}):[];}
@@ -9339,7 +9681,17 @@ function montarEstilos(){
   '#bpoGate{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}'+
   '.bpo-gate-card{background:#fff;color:#111;border-radius:20px;padding:24px;max-width:480px;width:100%;font-size:17px;line-height:1.5;max-height:92vh;overflow:auto}'+
   '.bpo-gate-card h2{margin:6px 0 12px}'+
-  '.bpo-warn{background:#fef3c7;border-radius:12px;padding:12px}';
+  '.bpo-warn{background:#fef3c7;border-radius:12px;padding:12px}'+
+  '.bpo-fila-item{display:flex;gap:12px;align-items:center;border:1.5px solid #d1d5db;border-radius:16px;padding:14px;margin:12px 0;background:#fff;color:#111;cursor:pointer}'+
+  '.bpo-fila-item>input[type=checkbox]{width:32px;height:32px;flex:0 0 auto}'+
+  '.bpo-fila-txt{flex:1;font-size:17px;line-height:1.4;word-break:break-word}'+
+  '.bpo-selo{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;vertical-align:middle;margin:2px 0}'+
+  '.bpo-selo-ciclo{background:#dcfce7;color:#14532d}'+
+  '.bpo-selo-recem{background:#dbeafe;color:#1e3a8a}'+
+  '.bpo-selo-antiga{background:#fef3c7;color:#92400e}'+
+  '.bpo-selo-dada{background:#14532d;color:#fff}'+
+  '.bpo-grupo-nota{border:2px solid #14532d;border-radius:18px;padding:14px;margin:16px 0;background:#f0fdf4;color:#111}'+
+  '.bpo-banner-correcao{background:#fef3c7;border-radius:12px;padding:12px;margin-bottom:12px;font-size:16px;line-height:1.45}';
   document.head.appendChild(st);
 }
 
