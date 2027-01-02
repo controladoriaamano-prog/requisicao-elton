@@ -4,7 +4,7 @@
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>REQUISIÇÃO ELTON — SYNC</title>
-<meta name="app-build" content="3.25.10-20270102">
+<meta name="app-build" content="3.25.11-20270102">
 <script>
 /* v3.25.9 — reset único de logins salvos neste aparelho.
    Limpa somente sessão e acessos recentes locais; NÃO apaga Firebase,
@@ -1743,7 +1743,7 @@ body.tem-setor[data-setor="COZINHA"] .card{
     </div>
     <div class="login-sub">Sistema de Requisição e Controle</div>
     <div class="sync-badge" id="syncBadgeLogin">⚡ Sincronização em tempo real ativa</div>
-    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.10 · faça um novo login</div>
+    <div id="appVersionLogin" style="text-align:center;font-size:.78rem;font-weight:800;color:#fff;opacity:.92;margin-top:6px">v3.25.11 · faça um novo login</div>
     <div id="cicloSeloLogin" style="text-align:center;margin-top:8px"><span style="display:inline-block;background:linear-gradient(90deg,#ff6f00,#facc15);color:#1a237e;font-weight:900;font-size:.82rem;padding:5px 16px;border-radius:999px;letter-spacing:.6px;box-shadow:0 2px 10px rgba(0,0,0,.35)">🎆 CICLO 2027</span></div>
     <div class="login-logo-strip" id="loginLogoStrip" aria-label="Setores"></div>
 
@@ -3156,7 +3156,7 @@ const SESSION_DIAS = 30;
 function salvarSessao(nome, setor, papel){
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.10'
+      nome, setor: setor || null, papel: papel || 'funcionario', ts: Date.now(), versao: '3.25.11'
     }));
   } catch(e) {}
 }
@@ -3184,7 +3184,7 @@ function tentarAutoLogin(){
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e) {}
   if (!sess || !sess.nome) return;
-  if (sess.versao !== '3.25.10') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
+  if (sess.versao !== '3.25.11') { limparSessao(); try{localStorage.removeItem('reqElton_usuarios');localStorage.removeItem('reqElton_recentes_setor');}catch(e){} aplicarResetLoginV3251(true); return; }
   if (Date.now() - (sess.ts || 0) > SESSION_DIAS * 86400000) { limparSessao(); return; }
   if ((sess.papel || 'funcionario') === 'funcionario' && !sess.setor) { limparSessao(); return; }
   try {
@@ -5553,14 +5553,15 @@ function enviarContagem() {
     Object.entries(itensFiltrados).forEach(([k,v]) => { if (!(k in itensEstoqueFiltrados)) itensEstoqueFiltrados[k] = v; });
     Object.keys(itensFiltrados).forEach(k => delete itensFiltrados[k]);
   }
-  const prodProprio = (s.prodProprio || []).filter(pp => pp.nome && pp.qty !== '');
+  const prodProprio = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
   const ppFiltrados = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
   const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length + ppFiltrados.length;
   if (!nPreench && !prodProprio.length) {
     toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return;
   }
   const drops = _compararContagemAnterior(setor, tipo, itensFiltrados, itensEstoqueFiltrados);
-  let msgConf = 'Enviar a contagem ' + label + ' com ' + Object.keys(itensFiltrados).length + ' item(ns) preenchido(s) para o Elton?\n\nConfira o valor de cada item antes de confirmar.';
+  let msgConf = 'Enviar a contagem ' + label + ' com ' + nPreench + ' quantidade(s) preenchida(s) para o Elton, incluindo ' + ppFiltrados.length + ' de produção própria?\n\nConfira o valor de cada item antes de confirmar.';
+  if (setor !== 'ESTOQUE' && !ppFiltrados.length) msgConf += '\n\n⚠️ ATENÇÃO: a 🏭 PRODUÇÃO PRÓPRIA está VAZIA — nenhum item produzido foi lançado. Se o setor produziu algo, cancele, conte a produção própria e envie de novo.';
   if (drops.length) {
     msgConf += '\n\n⚠️ ATENÇÃO: ' + drops.length + ' item(ns) estão MENORES que a última contagem enviada:\n' + drops.slice(0, 12).join('\n') + (drops.length > 12 ? '\n... e mais ' + (drops.length - 12) : '') + '\n\nSe os valores estiverem corretos, confirme. Se não, cancele, ajuste e escreva o motivo nas OBSERVAÇÕES.';
   }
@@ -5601,7 +5602,7 @@ function _normNomeContagem(v) {
 }
 function _assinaturaContagem(c) {
   const normObj = o => Object.keys(o || {}).sort().map(k => k + '=' + String(o[k])).join('|');
-  const pp = (c.prodProprio || []).map(x => _normNomeContagem(x.nome) + '=' + String(x.qty) + ':' + String(x.un || '')).sort().join('|');
+  const pp = (c.prodProprio || []).map(x => _normNomeContagem(x.nome) + '=' + String(x.qty) + ':' + String(x.unidade || x.un || '')).sort().join('|');
   return [c.setor || '', c.subSetor || '', c.tipo || c.periodo || '', _normNomeContagem(c.responsavel),
           normObj(c.itens), normObj(c.itensEstoque), pp, String(c.obs || '')].join('§');
 }
@@ -5704,6 +5705,7 @@ function renderContagensRecebidas() {
     if (nEstoque) partes.push('🏪 ' + nEstoque + ' estoque físico');
     if (nSetor) partes.push('📦 ' + nSetor + ' setor');
     if (nPP) partes.push('🏭 ' + nPP + ' produção própria');
+    else if (c.setor && c.setor !== 'ESTOQUE') partes.push('<span style="color:#e65100;font-weight:800">🏭 produção própria: NÃO VEIO — cobrar reenvio com a PP contada</span>');
     if (!partes.length) partes.push('0 itens');
     return `<div class="req-card" style="border-left-color:#2e7d32">
       <div class="req-card-header" onclick="toggleContagemCard('${id}')">
@@ -7343,7 +7345,7 @@ function confirmProdProprio() {
   const nome = document.getElementById('ppNome').value.trim();
   if (!nome) { toast('Informe o nome'); return; }
   ensureContagem(setor);
-  localState.contagem[setor].prodProprio.push({nome, qty:parseFloat(document.getElementById('ppQty').value)||0, obs:document.getElementById('ppObs').value.trim()});
+  localState.contagem[setor].prodProprio.push({nome, qty:(function(){var n=parseQtyBR(document.getElementById('ppQty').value);return (n===''||n===null)?0:n;})(), obs:document.getElementById('ppObs').value.trim()});
   saveLocalState(); closeModal('modalProdProprio'); renderFuncContagem(setor);
   toast('✅ Produção própria adicionada!');
 }
@@ -7436,10 +7438,11 @@ function enviarContagemMaster() {
     Object.entries(itensFiltrados).forEach(([k,v]) => { if (!(k in itensEstoqueFiltrados)) itensEstoqueFiltrados[k] = v; });
     Object.keys(itensFiltrados).forEach(k => delete itensFiltrados[k]);
   }
-  const prodProprio = (s.prodProprio || []).filter(pp => pp.nome && pp.qty !== '');
+  const prodProprio = (s.prodProprio || []).filter(pp => pp && pp.nome && pp.qty !== '' && pp.qty !== undefined && pp.qty !== null);
   if (!Object.keys(itensFiltrados).length && !Object.keys(itensEstoqueFiltrados).length && !prodProprio.length) {
     toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return;
   }
+  if (setor !== 'ESTOQUE' && !prodProprio.length && !confirm('⚠️ A 🏭 PRODUÇÃO PRÓPRIA de ' + setor + ' está VAZIA — nenhum item produzido foi lançado.\n\nEnviar mesmo assim, sem produção própria?')) return;
   const payload = {
     setor,
     subSetor: subC || '',
@@ -7822,7 +7825,9 @@ function enviarFimAno(){
   const nPreench = Object.keys(itensFiltrados).length + Object.keys(itensEstoqueFiltrados).length + ppFiltrados.length;
   if (!nPreench) { toast('⚠️ Preencha pelo menos uma quantidade antes de enviar'); return; }
   const responsavel = document.getElementById('aContagemResp')?.value || s.resp || usuarioAtual;
-  if (!confirm('Enviar o ' + label + ' com ' + nPreench + ' quantidade(s) preenchida(s), contado por ' + responsavel + '?')) return;
+  let msgAno = 'Enviar o ' + label + ' com ' + nPreench + ' quantidade(s) preenchida(s), incluindo ' + ppFiltrados.length + ' de produção própria, contado por ' + responsavel + '?';
+  if (setor !== 'ESTOQUE' && !ppFiltrados.length) msgAno += '\n\n⚠️ ATENÇÃO: a 🏭 PRODUÇÃO PRÓPRIA está VAZIA — nenhum item produzido foi lançado. Se o setor produziu algo, cancele, conte a produção própria (role até a seção laranja) e envie de novo.';
+  if (!confirm(msgAno)) return;
   s.resp = responsavel; saveLocalState();
   const payload = {
     setor,
@@ -8099,7 +8104,7 @@ function escutarProdutosExtra() {
 // ================================================================
 // SISTEMA DE VERSÃO / ATUALIZAÇÃO DO APP
 // ================================================================
-const APP_VERSAO_LOCAL = '3.25.10'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
+const APP_VERSAO_LOCAL = '3.25.11'; // Correção: fim do loop de atualização (app piscando/reabrindo sozinho). ATENÇÃO: manter igual à meta app-build e ao BUILD do script de auto-atualização.
 let appVersaoAnterior = null;
 
 // ── REDIRECT IMEDIATO: se estiver em URL antiga de deploy, vai para a URL correta
@@ -9939,7 +9944,7 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.25.10', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.25.11', { updateViaCache: 'none' }).then(reg => {
       _swReg = reg;
       console.log('[PWA] Service Worker registrado:', reg.scope);
       if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -9967,12 +9972,12 @@ if ('serviceWorker' in navigator) {
 
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'SW_UPDATED') {
-        _recarregarUmaVezPorBuild(e.data.cache || '3.25.10');
+        _recarregarUmaVezPorBuild(e.data.cache || '3.25.11');
       }
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.10');
+      if (_haviaController) _recarregarUmaVezPorBuild('controller-3.25.11');
     });
   });
 }
@@ -10059,7 +10064,7 @@ window.addEventListener('appinstalled', () => {
 <!-- ===== AUTO-ATUALIZAÇÃO DE VERSÃO (garante que o celular saia da versão antiga) ===== -->
 <script>
 (function(){
-  var BUILD = '3.25.10-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
+  var BUILD = '3.25.11-20270102'; // TEM que ser igual à meta app-build — se divergir, o app recarrega em loop (bug da v3.23.0)
   try {
     var jaTentou = sessionStorage.getItem('reqElton_build_ok');
     if (jaTentou === BUILD) return;
